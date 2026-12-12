@@ -5,6 +5,7 @@ from typing import Annotated, List
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy.engine import URL, make_url
 
 
 class Settings(BaseSettings):
@@ -16,6 +17,11 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
 
     DATABASE_URL: str = "postgresql+psycopg2://lrrms:lrrms@localhost:5432/lrrms"
+    APP_DB_HOST: str | None = None
+    APP_DB_PORT: int = 5432
+    APP_DB_NAME: str | None = None
+    APP_DB_USER: str | None = None
+    APP_DB_PASSWORD: str | None = None
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
     DB_POOL_RECYCLE: int = 1800
@@ -92,6 +98,22 @@ class Settings(BaseSettings):
     def password_reset_enabled(self) -> bool:
         """Needs a way to deliver the link: SMTP, or (development only) the server log."""
         return bool(self.SMTP_HOST) or self.is_development
+
+    @property
+    def sqlalchemy_url(self) -> URL:
+        """Build the Docker PostgreSQL URL from fields so special password characters are escaped safely."""
+        if self.APP_DB_HOST:
+            if self.APP_DB_NAME is None or self.APP_DB_USER is None or self.APP_DB_PASSWORD is None:
+                raise ValueError("APP_DB_NAME, APP_DB_USER and APP_DB_PASSWORD are required with APP_DB_HOST")
+            return URL.create(
+                "postgresql+psycopg2",
+                username=self.APP_DB_USER,
+                password=self.APP_DB_PASSWORD,
+                host=self.APP_DB_HOST,
+                port=self.APP_DB_PORT,
+                database=self.APP_DB_NAME,
+            )
+        return make_url(self.DATABASE_URL)
 
 
 @lru_cache

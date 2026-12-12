@@ -4,13 +4,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-ARG INSTALL_OS_PACKAGES=true
-RUN if [ "$INSTALL_OS_PACKAGES" = "true" ]; then \
-      apt-get update \
-      && apt-get install -y --no-install-recommends fonts-dejavu-core libpq5 \
-      && rm -rf /var/lib/apt/lists/*; \
-    fi
-
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt

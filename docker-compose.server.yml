@@ -1,0 +1,11 @@
+services:
+  frontend:
+    networks:
+      internal: {}
+      shared_proxy:
+        aliases:
+          - iti-lrms-web
+
+networks:
+  shared_proxy:
+    external: true

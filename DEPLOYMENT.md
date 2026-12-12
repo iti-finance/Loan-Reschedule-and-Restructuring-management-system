@@ -10,7 +10,7 @@ Four containers from [`docker-compose.yml`](docker-compose.yml) on one Linux hos
 
 | Service | Built from | Notes |
 |---|---|---|
-| `frontend` | `frontend/Dockerfile` (Node 22 build → Nginx 1.27) | Publishes `HTTP_PORT` (80) |
+| `frontend` | `frontend/Dockerfile` (Node 22 build → Nginx 1.27) | Container port 80; shared server routes through `shared_proxy` |
 | `backend` | `backend/Dockerfile` (Python 3.12 slim) | Migrates the DB on every start, then runs Gunicorn on :8000 |
 | `db` | `postgres:16-alpine` | Volume `pgdata` |
 | `backup` | `postgres:16-alpine` + `ops/backup.sh` | Daily dump to `./backups` |
@@ -89,6 +89,7 @@ exists, a deployment is triggered by an operator running section 5 by hand.
    ([docs/ENVIRONMENT.md](docs/ENVIRONMENT.md#6-example-production-env-no-real-values)). Then:
    - `CORS_ORIGINS` = the site's URL, e.g. `https://lrrms.example.internal` (several: comma-separated or a JSON array)
    - `ENVIRONMENT=production`
+   - `COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml` so Compose uses the server-only proxy network override
    - `SEED_ON_START=true`, `SEED_ARGS=--production`, a one-time `SEED_DEFAULT_PASSWORD`. Production seed creates only required roles, reference masters and the initial admin; it does not create sample loans or sample schemes.
    - `BACKUP_HOUR` in UTC
    - `chmod 600 .env`

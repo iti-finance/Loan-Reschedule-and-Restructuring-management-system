@@ -43,7 +43,11 @@ docker compose up -d --build
 docker compose logs -f backend          # first run: wait for "Seed complete"
 ```
 
-Open `http://<server>/`. With `SEED_ON_START=true` the demo users below are created; each must change the
+Open `http://localhost:8080/` (or `http://localhost:${HTTP_PORT}/` if you changed the port). The frontend is
+published on loopback for local use. On the shared server, set `COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml`
+in its local `.env` to attach it to `shared_proxy`; this setting is not in `.env.example`.
+
+With `SEED_ON_START=true` the demo users below are created; each must change the
 password (`SEED_DEFAULT_PASSWORD`) at first sign-in. Users sign in with their **email address**.
 
 | Login email | Role | Branch |
