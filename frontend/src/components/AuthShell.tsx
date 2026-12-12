@@ -6,7 +6,7 @@ import { createAppTheme } from '../theme';
 
 /** Coral lightened for the teal panel: readable at any size (AA 4.5:1), unlike the theme's dark-mode accent (3.8:1). */
 const CLARITY = '#F7A68E';
-const POINTS = ['Simulate reschedule and restructure options', 'Maker–checker approvals', 'Every action audited'];
+const POINTS = ['Simulate reschedule and restructure options', 'Maker–checker approvals', 'Every action is audited'];
 const AUTH_THEME = createAppTheme('light');
 
 /**
