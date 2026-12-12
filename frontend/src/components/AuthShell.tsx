@@ -1,12 +1,13 @@
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack, ThemeProvider, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/CheckCircleOutline';
 import LockIcon from '@mui/icons-material/LockOutlined';
-import ShieldIcon from '@mui/icons-material/VerifiedUserOutlined';
 import { ReactNode } from 'react';
+import { createAppTheme } from '../theme';
 
 /** Coral lightened for the teal panel: readable at any size (AA 4.5:1), unlike the theme's dark-mode accent (3.8:1). */
 const CLARITY = '#F7A68E';
 const POINTS = ['Simulate reschedule and restructure options', 'Maker–checker approvals', 'Every action audited'];
+const AUTH_THEME = createAppTheme('light');
 
 /**
  * Split screen for the signed-out pages (sign in, forgot / reset password): a Deep Teal brand panel on the left,
@@ -14,8 +15,8 @@ const POINTS = ['Simulate reschedule and restructure options', 'Maker–checker 
  */
 export default function AuthShell({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    // From md up the shell is exactly one screen tall: the brand panel stays put and the form side scrolls on its own.
-    // Below md the panel is a header strip and the whole page scrolls normally.
+    <ThemeProvider theme={AUTH_THEME}>
+    {/* From md up the shell is exactly one screen tall; on smaller screens the panel is a header strip. */}
     <Box sx={{
       minHeight: '100vh', height: { md: '100vh' }, overflow: { md: 'hidden' },
       display: 'grid', gridTemplateColumns: { xs: '1fr', md: '45fr 55fr' }, gridTemplateRows: { md: '100%' },
@@ -44,10 +45,6 @@ export default function AuthShell({ title, subtitle, children }: { title: string
             ))}
           </Stack>
         </Box>
-        <Stack direction="row" alignItems="center" gap={1} sx={{ display: { xs: 'none', md: 'flex' }, fontSize: 13, opacity: 0.8 }}>
-          <ShieldIcon sx={{ fontSize: 18 }} />
-          Simulations never change live LMS loan accounts.
-        </Stack>
       </Box>
 
       {/* Scrolls when the form is taller than the window. Centred with auto margins (not place-items), so a tall
@@ -73,5 +70,6 @@ export default function AuthShell({ title, subtitle, children }: { title: string
         </Box>
       </Box>
     </Box>
+    </ThemeProvider>
   );
 }

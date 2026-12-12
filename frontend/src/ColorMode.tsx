@@ -24,7 +24,7 @@ const Ctx = createContext<ColorModeState | undefined>(undefined);
 
 export function ColorModeProvider({ children }: { children: ReactNode }) {
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true });
-  const [choice, setChoiceState] = useState<Choice>(() => (localStorage.getItem(KEY) as Choice | null) ?? 'system');
+  const [choice, setChoiceState] = useState<Choice>(() => (localStorage.getItem(KEY) as Choice | null) ?? 'light');
   const [printing, setPrinting] = useState(false);
   const mode: PaletteMode = printing ? 'light' : choice === 'system' ? (prefersDark ? 'dark' : 'light') : choice;
   const theme = useMemo(() => createAppTheme(mode), [mode]);
