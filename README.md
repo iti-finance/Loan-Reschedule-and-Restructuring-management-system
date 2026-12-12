@@ -44,8 +44,21 @@ docker compose logs -f backend          # first run: wait for "Seed complete"
 ```
 
 Open `http://localhost:8080/` (or `http://localhost:${HTTP_PORT}/` if you changed the port). The frontend is
-published on loopback for local use. On the shared server, set `COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml`
-in its local `.env` to attach it to `shared_proxy`; this setting is not in `.env.example`.
+published on loopback for local use.
+
+### Deploying on the shared server
+
+The server frontend must join the external `shared_proxy` network so the shared Nginx proxy can route the LRMS
+domain to it. After pulling changes, run the deployment script from the project root:
+
+```bash
+./ops/deploy-server.sh
+```
+
+The script validates the merged configuration and builds/starts LRMS with both Compose files, including the
+shared proxy network. It can also be run by path from another working directory. Do not deploy on the shared
+server with only `docker-compose.yml`; that omits the proxy network and can cause the domain to return 502.
+Keep `docker-compose.server.yml` in the checkout; it is a tracked deployment file.
 
 With `SEED_ON_START=true` the demo users below are created; each must change the
 password (`SEED_DEFAULT_PASSWORD`) at first sign-in. Users sign in with their **email address**.
