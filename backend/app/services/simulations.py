@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any, Optional
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import undefer, Session, selectinload
 
 from app.core.exceptions import AppError, NotFound
 from app.engine.policy import SchemePolicy
@@ -244,10 +244,10 @@ def selection_summary(db: Session, ids: list[int], branch_id: Optional[list[int]
 
 
 def schedule_rows(db: Session, sim_id: int, scenario: str) -> list[dict]:
-    rows = db.scalars(select(ProposedRepaymentSchedule).where(
+    rows = db.scalars(select(ProposedRepaymentSchedule).options(undefer(ProposedRepaymentSchedule.report_instalment_no)).where(
         ProposedRepaymentSchedule.simulation_id == sim_id, ProposedRepaymentSchedule.scenario == scenario)
         .order_by(ProposedRepaymentSchedule.instalment_no)).all()
-    return [{"instalment_no": r.instalment_no, "due_date": r.due_date.isoformat(),
+    return [{"instalment_no": r.report_instalment_no, "due_date": r.due_date.isoformat(),
              "opening_principal": str(r.opening_principal), "emi": str(r.emi),
              "principal_component": str(r.principal_component), "interest_component": str(r.interest_component),
              "closing_principal": str(r.closing_principal), "cumulative_interest": str(r.cumulative_interest)}

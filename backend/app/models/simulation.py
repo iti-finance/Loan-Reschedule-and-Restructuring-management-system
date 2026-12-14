@@ -2,8 +2,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, case, func, select
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from .base import Base, BigId, JSONType, Money, Rate, SoftDeleteMixin, TimestampMixin
 
@@ -85,6 +85,18 @@ class ProposedRepaymentSchedule(Base):
     interest_component: Mapped[Decimal] = mapped_column(Money, nullable=False)
     closing_principal: Mapped[Decimal] = mapped_column(Money, nullable=False)
     cumulative_interest: Mapped[Decimal] = mapped_column(Money, nullable=False)
+
+
+# Use the existing schedule frozen with the proposal, including for older saved proposals.
+_saved_schedule = ProposedRepaymentSchedule.__table__.alias("saved_schedule")
+_first_existing_no = (select(func.min(_saved_schedule.c.instalment_no))
+                      .where(_saved_schedule.c.simulation_id == ProposedRepaymentSchedule.simulation_id,
+                             _saved_schedule.c.scenario == "EXISTING")
+                      .correlate_except(_saved_schedule).scalar_subquery())
+ProposedRepaymentSchedule.report_instalment_no = column_property(
+    case((ProposedRepaymentSchedule.scenario == "PROPOSED",
+          ProposedRepaymentSchedule.instalment_no + func.coalesce(_first_existing_no, 1) - 1),
+         else_=ProposedRepaymentSchedule.instalment_no), deferred=True)
 
 
 class ApprovalWorkflow(Base, TimestampMixin):

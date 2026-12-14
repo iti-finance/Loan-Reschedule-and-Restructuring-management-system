@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from sqlalchemy import Float, and_, case, exists, extract, func, or_, select
 from sqlalchemy.ext.compiler import compiles
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import undefer, Session, aliased
 from sqlalchemy.sql.functions import FunctionElement
 
 from app.core.exceptions import AppError
@@ -308,6 +308,7 @@ def _schedules(db: Session, f: ReportFilters, scope_branch: Optional[list[int]],
     S = ProposedRepaymentSchedule
     scenarios = ["EXISTING", "PROPOSED"] if f.include_existing else ["PROPOSED"]
     q = (_base(f, scope_branch).add_columns(S, SimulationBatch.batch_ref)
+         .options(undefer(S.report_instalment_no))
          .join(S, and_(S.simulation_id == Simulation.id, S.scenario.in_(scenarios)))
          .outerjoin(SimulationBatch, SimulationBatch.id == Simulation.batch_id)
          .order_by(None).order_by(Simulation.created_at.desc(), Simulation.id.desc(), S.scenario, S.instalment_no))
@@ -320,7 +321,7 @@ def _schedules(db: Session, f: ReportFilters, scope_branch: Optional[list[int]],
         rows.append({k: base[k] for k in ("simulation_ref", "loan_account_number", "customer_name", "branch",
                                           "product", "scheme_type", "scheme", "status")}
                     | {"batch_ref": batch_ref, "schedule": "Existing" if s.scenario == "EXISTING" else "Proposed",
-                       "instalment_no": s.instalment_no, "due_date": s.due_date.isoformat(),
+                       "instalment_no": s.report_instalment_no, "due_date": s.due_date.isoformat(),
                        "opening_principal": s.opening_principal, "emi": s.emi,
                        "principal_component": s.principal_component, "interest_component": s.interest_component,
                        "closing_principal": s.closing_principal})

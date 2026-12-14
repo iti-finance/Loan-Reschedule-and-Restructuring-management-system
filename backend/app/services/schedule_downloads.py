@@ -11,7 +11,7 @@ from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import undefer, Session
 
 from app.core.exceptions import AppError
 from app.models import ApprovalWorkflow, Borrower, Branch, LoanAccount, ProposedRepaymentSchedule, Simulation
@@ -206,7 +206,7 @@ def _schedules(db: Session, sim_ids: list[int], include_existing: bool) -> dict[
     scen = ["EXISTING", "PROPOSED"] if include_existing else ["PROPOSED"]
     out: dict[tuple[int, str], list[ProposedRepaymentSchedule]] = {}
     for i in range(0, len(sim_ids), 500):
-        for r in db.scalars(select(S).where(S.simulation_id.in_(sim_ids[i:i + 500]), S.scenario.in_(scen))
+        for r in db.scalars(select(S).options(undefer(S.report_instalment_no)).where(S.simulation_id.in_(sim_ids[i:i + 500]), S.scenario.in_(scen))
                             .order_by(S.simulation_id, S.scenario, S.instalment_no)).all():
             out.setdefault((r.simulation_id, r.scenario), []).append(r)
     return out
@@ -248,7 +248,7 @@ LOAN_HEAD = ["Loan A/c", "Borrower", "Branch", "Proposal ref", "Scheme type", "S
 
 
 def _instalment(r: ProposedRepaymentSchedule) -> list[Any]:
-    return ["Existing" if r.scenario == "EXISTING" else "Proposed", r.instalment_no, r.due_date, r.opening_principal,
+    return ["Existing" if r.scenario == "EXISTING" else "Proposed", r.report_instalment_no, r.due_date, r.opening_principal,
             r.emi, r.principal_component, r.interest_component, r.closing_principal]
 
 
@@ -314,7 +314,7 @@ def build_xlsx(db: Session, resolved: dict[str, Any], include_existing: bool, la
 
 
 def _rows_dicts(rs: list[ProposedRepaymentSchedule]) -> list[dict[str, Any]]:
-    return [{"instalment_no": r.instalment_no, "due_date": r.due_date.strftime("%d-%m-%Y"),
+    return [{"instalment_no": r.report_instalment_no, "due_date": r.due_date.strftime("%d-%m-%Y"),
              "opening_principal": str(r.opening_principal), "emi": str(r.emi),
              "principal_component": str(r.principal_component), "interest_component": str(r.interest_component),
              "closing_principal": str(r.closing_principal), "cumulative_interest": str(r.cumulative_interest)} for r in rs]
