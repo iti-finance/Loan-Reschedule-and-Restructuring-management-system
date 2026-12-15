@@ -345,7 +345,7 @@ class LoanIn(BaseModel):
     emis_balance: Optional[EmiCount] = None
     npa_flag: Optional[str] = Field(default=None, max_length=10)
     npa_sub_class: Optional[str] = Field(default=None, max_length=30)
-    ptc_flag: Optional[str] = Field(default=None, max_length=10)
+    nach_flag: Optional[str] = Field(default=None, max_length=10)
 
     @field_validator("vehicle_registration_number")
     @classmethod
@@ -357,10 +357,10 @@ class LoanIn(BaseModel):
     def upper_codes(cls, v):
         return v.strip().upper() if v and v.strip() else None
 
-    @field_validator("ptc_flag")
+    @field_validator("nach_flag")
     @classmethod
-    def ptc_yn(cls, v):
-        """PTC = whether the loan sits in a securitised (Pass Through Certificate) pool: stored as Y / N."""
+    def nach_yn(cls, v):
+        """Normalise the NACH mandate status to Y or N."""
         if not v or not v.strip():
             return None
         s = v.strip().upper()
@@ -430,7 +430,7 @@ class LoanOut(ORM):
     emis_balance: Optional[EmiCount] = None
     npa_flag: Optional[str] = None
     npa_sub_class: Optional[str] = None
-    ptc_flag: Optional[str] = None
+    nach_flag: Optional[str] = None
     source: str
     overdue_components: list[OverdueOut]
     total_overdue: Money
@@ -704,7 +704,7 @@ class LoanCriteria(BaseModel):
     vehicle_conditions: list[ShortText] = []
     npa_flags: list[ShortText] = []
     npa_sub_classes: list[ShortText] = []
-    ptc_flags: list[ShortText] = []
+    nach_flags: list[ShortText] = []
     exclude_in_progress: bool = True      # a proposal is with the checker / approver / borrower
     exclude_restructured: bool = True     # ignored: such loans are always left out (relief only once per loan)
     exclude_flagged: bool = True          # zero balance or no future EMIs: cannot be simulated

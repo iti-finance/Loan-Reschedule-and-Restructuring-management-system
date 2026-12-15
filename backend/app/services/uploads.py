@@ -83,7 +83,7 @@ LOAN_COLUMNS: list[Col] = [
     Col("Loan_Product", "loan_product", True, "CV", ("product", "product_code")),
     Col("Npa_Flag", "npa_flag", False, "N"),
     Col("Npa Sub Classification", "npa_sub_class", False, "STANDARD", ("npa_sub_class", "npa_subclass")),
-    Col("PTC", "ptc_flag", False, "N", ("ptc_flag", "ptc_yn", "ptc_status")),
+    Col("NACH", "nach_flag", False, "Yes", ("nach_flag", "nach_yn", "nach_status", "ptc", "ptc_flag", "ptc_yn", "ptc_status")),
     Col("Original_Emi_Amount", "emi_amount", True, 22265,
         ("original_emi", "original_emi_amt", "emi_amount"), "money"),
     Col("Loan_Balance", "principal_outstanding", True, 391828.39,
@@ -102,7 +102,7 @@ LOAN_FIELDS = ("loan_account_number", "customer_name", "spoke_branch", "vehicle_
                "vehicle_condition", "manufacturer", "loan_status", "closure_date", "original_loan_amount",
                "disbursement_date", "first_emi_date", "maturity_date", "due_day", "emis_due", "emis_paid",
                "emis_balance", "last_payment_date", "interest_rate", "original_tenure", "npa_flag",
-               "npa_sub_class", "ptc_flag", "emi_amount", "principal_outstanding", "current_dpd", "data_as_of_date")
+               "npa_sub_class", "nach_flag", "emi_amount", "principal_outstanding", "current_dpd", "data_as_of_date")
 
 # LoanIn field -> how it is named to the user in row errors
 FIELD_LABEL = {c.key: c.header for c in LOAN_COLUMNS} | {
@@ -466,6 +466,9 @@ def create_upload(db: Session, user: User, filename: str, content: bytes, update
 
 def _import_loan(db: Session, user: User, rec: BulkUploadHistory, payload: dict[str, Any]) -> None:
     payload = dict(payload)
+    # Files validated before the column rename still carry the previous payload key.
+    if "ptc_flag" in payload:
+        payload.setdefault("nach_flag", payload.pop("ptc_flag"))
     for kind, info in (payload.pop("_new_masters", None) or {}).items():
         _ensure_master(db, user, kind, info)
     data = LoanIn(**payload)
@@ -823,8 +826,8 @@ def loan_template() -> bytes:
          "Original_Loan_Tenure - EMIs due. Next due date is derived from Due_Day "
          "(or the day of Emi_Start_Date) after Data_As_Of_Date."],
         ["Customer_Id is optional; when blank the Loan_No is used as the customer ID."],
-        ["PTC: Y if the loan is in a securitised (Pass Through Certificate) pool, N if not; optional "
-         "(Yes / No are also accepted)."],
+        ["Enter Yes or No in the optional NACH column "
+         "(Y / N are also accepted)."],
         ["EMIs are treated as MONTHLY at a FIXED rate; change these on the loan screen if needed."],
     ]:
         notes.append(line)

@@ -99,11 +99,11 @@ const COLUMNS: {
   // shown as uploaded: Npa_Flag is the LMS flag (e.g. REGULAR), not an NPA marker
   { header: 'NPA Flag', help: 'Asset classification from LMS, as uploaded', value: (l) => l.npa_flag || '' },
   {
-    header: 'PTC Flag', align: 'center', help: 'Pass Through Certificate: Yes = the loan is in a securitised (PTC) pool',
+    header: 'NACH', align: 'center', help: 'Whether the loan has a NACH mandate',
     // plain text both ways, so a Yes doesn't look like a status
-    value: (l) => (['Y', 'YES'].includes((l.ptc_flag || '').toUpperCase())
+    value: (l) => (['Y', 'YES'].includes((l.nach_flag || '').toUpperCase())
       ? <Typography variant="body2" fontWeight={600}>Yes</Typography>
-      : <Typography variant="body2" color="text.secondary">{l.ptc_flag ? 'No' : ''}</Typography>),
+      : <Typography variant="body2" color="text.secondary">{l.nach_flag ? 'No' : ''}</Typography>),
   },
   { header: 'Restructure Status', value: (l) => <RestructureChips l={l} /> },
   { header: 'Loan Product', value: (l) => <Clip text={titleCase(l.product.name)} max={180} /> },

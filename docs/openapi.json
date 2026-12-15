@@ -7979,6 +7979,18 @@
       },
       "Body_login_api_v1_auth_login_post": {
         "properties": {
+          "replace_session": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replace Session"
+          },
           "grant_type": {
             "anyOf": [
               {
@@ -8904,14 +8916,14 @@
             "title": "Npa Sub Classes",
             "default": []
           },
-          "ptc_flags": {
+          "nach_flags": {
             "items": {
               "type": "string",
               "maxLength": 100,
               "minLength": 1
             },
             "type": "array",
-            "title": "Ptc Flags",
+            "title": "Nach Flags",
             "default": []
           },
           "exclude_in_progress": {
@@ -9364,7 +9376,7 @@
             ],
             "title": "Npa Sub Class"
           },
-          "ptc_flag": {
+          "nach_flag": {
             "anyOf": [
               {
                 "type": "string",
@@ -9374,7 +9386,7 @@
                 "type": "null"
               }
             ],
-            "title": "Ptc Flag"
+            "title": "Nach Flag"
           }
         },
         "type": "object",
@@ -9657,7 +9669,7 @@
             ],
             "title": "Npa Sub Class"
           },
-          "ptc_flag": {
+          "nach_flag": {
             "anyOf": [
               {
                 "type": "string"
@@ -9666,7 +9678,7 @@
                 "type": "null"
               }
             ],
-            "title": "Ptc Flag"
+            "title": "Nach Flag"
           },
           "source": {
             "type": "string",

@@ -87,7 +87,7 @@ class LoanAccount(Base, TimestampMixin, SoftDeleteMixin):
     emis_balance: Mapped[Optional[Decimal]] = mapped_column(EmiCount)         # as reported by the LMS; may be partial
     npa_flag: Mapped[Optional[str]] = mapped_column(String(10))
     npa_sub_class: Mapped[Optional[str]] = mapped_column(String(30))
-    ptc_flag: Mapped[Optional[str]] = mapped_column(String(10))               # PTC (Pass Through Certificate) pool: Y | N
+    nach_flag: Mapped[Optional[str]] = mapped_column(String(10))               # NACH mandate status: Y | N
     source: Mapped[str] = mapped_column(String(15), nullable=False, default="MANUAL")  # MANUAL|UPLOAD|LMS
     upload_id: Mapped[Optional[int]] = mapped_column(ForeignKey("bulk_upload_history.id"))
     created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))

@@ -72,8 +72,10 @@ def upsert_loan(db: Session, data: LoanIn, user: User, source: str = "MANUAL",
               "last_emi_due_date", "next_due_date", "maturity_date", "principal_outstanding", "current_dpd",
               "emis_paid", "emis_pending", "last_payment_date", "data_as_of_date",
               "spoke_branch", "vehicle_condition", "manufacturer", "loan_status", "closure_date", "due_day",
-              "emis_due", "emis_balance", "npa_flag", "npa_sub_class", "ptc_flag"):
+              "emis_due", "emis_balance", "npa_flag", "npa_sub_class"):
         setattr(loan, f, getattr(data, f))
+    if "nach_flag" in data.model_fields_set:
+        loan.nach_flag = data.nach_flag
     loan.emi_amount = data.emi_amount
     loan.source = source
     loan.upload_id = upload_id

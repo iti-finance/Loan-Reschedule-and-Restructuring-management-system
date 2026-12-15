@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -52,7 +53,8 @@ def _address_blocked(db: Session, ip: str | None, now: datetime) -> bool:
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db),
+          replace_session: str | None = Form(default=None, max_length=32)):
     # OAuth2 requires the form field to be called "username"; it carries the user's email.
     email = form.username.strip().lower()
     now = datetime.now(timezone.utc)
@@ -62,7 +64,8 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
         _log_failed(db, form.username, request, "too many from address")
         raise AppError(f"Too many failed sign-ins from this network. Try again in "
                        f"{settings.LOGIN_ADDRESS_WINDOW_MINUTES} minutes.", "TOO_MANY_ATTEMPTS", 429)
-    user = db.scalar(select(User).where(func.lower(User.email) == email, User.is_deleted.is_(False)))
+    user = db.scalar(select(User).where(func.lower(User.email) == email, User.is_deleted.is_(False))
+                     .with_for_update(of=User))
     generic = AppError("Invalid email or password", "INVALID_CREDENTIALS", 401)
     if not user:
         _log_failed(db, form.username, request, "unknown user")
@@ -81,20 +84,33 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
         write_audit(db, "LOGIN_FAILED", user, "user", user.id, new={"reason": "bad password"}, request=request)
         db.commit()
         raise generic
+    now = datetime.now(timezone.utc)
+    if user.active_session_id and user.session_expires_at and _aware(user.session_expires_at) > now:
+        if replace_session != user.active_session_id:
+            raise AppError("Your account is already signed in elsewhere.", "ACTIVE_SESSION", 409,
+                           {"session_id": user.active_session_id})
+        write_audit(db, "SESSION_REPLACED", user, "user", user.id, request=request)
     user.failed_login_attempts, user.locked_until, user.last_login_at = 0, None, now
     expired = bool(user.password_changed_at and
                    _aware(user.password_changed_at) + timedelta(days=settings.PASSWORD_EXPIRY_DAYS) < now)
-    token, exp = create_access_token(user.username, user.role.code)
+    user.active_session_id = uuid4().hex
+    token, exp = create_access_token(user.username, user.role.code, user.active_session_id, now)
+    user.session_expires_at = now.replace(microsecond=0) + timedelta(seconds=exp)
     write_audit(db, "LOGIN_SUCCESS", user, "user", user.id, request=request)
     return TokenResponse(access_token=token, expires_in=exp, must_change_password=user.must_change_password or expired,
                          user=UserOut.model_validate(user))
 
 
 @router.post("/refresh")
-def refresh(user: User = Depends(get_current_user)):
+def refresh(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Sliding session: exchange a still-valid token for a fresh one. The frontend calls this
     only while the user is active, so an idle session still expires after ACCESS_TOKEN_EXPIRE_MINUTES."""
-    token, exp = create_access_token(user.username, user.role.code)
+    now = datetime.now(timezone.utc)
+    token, exp = create_access_token(user.username, user.role.code, user.active_session_id, now)
+    result = db.execute(update(User).where(User.id == user.id, User.active_session_id == user.active_session_id)
+                        .values(session_expires_at=now.replace(microsecond=0) + timedelta(seconds=exp)))
+    if not result.rowcount:
+        raise AppError("This session has ended. Sign in again.", "SESSION_ENDED", 401)
     return {"access_token": token, "token_type": "bearer", "expires_in": exp}
 
 
@@ -159,6 +175,7 @@ def _set_password(db: Session, user: User, password: str, request: Request, acti
     user.activation_pending = False
     user.failed_login_attempts, user.locked_until = 0, None   # also lifts a lockout
     user.tokens_valid_after = now                              # signs out every existing session
+    user.active_session_id = user.session_expires_at = None
     links.close_all(db, user, now)
     write_audit(db, action, user, "user", user.id, request=request)
 
@@ -256,5 +273,7 @@ def activate(data: ResetPasswordIn, request: Request, db: Session = Depends(get_
 
 @router.post("/logout")
 def logout(request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.execute(update(User).where(User.id == user.id, User.active_session_id == user.active_session_id)
+               .values(active_session_id=None, session_expires_at=None))
     write_audit(db, "LOGOUT", user, "user", user.id, request=request)
     return {"message": "Logged out"}

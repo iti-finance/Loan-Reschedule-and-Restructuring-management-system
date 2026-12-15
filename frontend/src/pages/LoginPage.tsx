@@ -1,8 +1,8 @@
-import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, Link, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, Link, Stack, TextField, Typography } from '@mui/material';
 import { KeyboardEvent, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Navigate, Link as RouterLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { api, errorCode, errorMessage } from '../api/client';
+import { activeSessionId, api, errorCode, errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import AuthShell from '../components/AuthShell';
 import PasswordField from '../components/PasswordField';
@@ -30,6 +30,7 @@ export default function LoginPage() {
   const loc = useLocation();
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
+  const [otherSession, setOtherSession] = useState<string>();
   const [caps, setCaps] = useState(false);
   const [resetEnabled, setResetEnabled] = useState(false);
   const [remembered] = useState(() => localStorage.getItem(REMEMBER_KEY) ?? '');
@@ -44,18 +45,20 @@ export default function LoginPage() {
 
   if (user) return <Navigate to="/" replace />;
 
-  const onSubmit = async (f: Form) => {
+  const onSubmit = async (f: Form, replaceSession?: string) => {
     setError(null);
     try {
       const email = f.email.trim().toLowerCase();
-      await login(email, f.password);
+      await login(email, f.password, replaceSession);
       // saved only after a successful sign-in, so a mistyped email is never remembered
       if (f.remember) localStorage.setItem(REMEMBER_KEY, email);
       else localStorage.removeItem(REMEMBER_KEY);
       const from = (loc.state as { from?: { pathname: string } } | null)?.from?.pathname || '/';
       nav(from, { replace: true });
     } catch (e) {
-      setError(friendly(e));
+      const sessionId = activeSessionId(e);
+      setOtherSession(sessionId);
+      if (!sessionId) setError(friendly(e));
     }
   };
   const capsCheck = (e: KeyboardEvent) => setCaps(e.getModifierState?.('CapsLock') ?? false);
@@ -63,9 +66,23 @@ export default function LoginPage() {
   return (
     <AuthShell title="Sign in" subtitle="Use your work email">
       {params.get('expired') && <Alert severity="info" sx={{ mb: 2 }}>Your session expired. Please sign in again.</Alert>}
+      {params.get('sessionEnded') && <Alert severity="info" sx={{ mb: 2 }}>This session has ended. Sign in again to continue here.</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }}>{notice}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }} role="alert">{error}</Alert>}
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <Dialog open={Boolean(otherSession)} onClose={() => !isSubmitting && setOtherSession(undefined)}
+        aria-labelledby="active-session-title" aria-describedby="active-session-description">
+        <DialogTitle id="active-session-title">Already signed in elsewhere</DialogTitle>
+        <DialogContent><DialogContentText id="active-session-description">
+          Your account has another active session. Continuing here will sign you out of that session.
+        </DialogContentText></DialogContent>
+        <DialogActions>
+          <Button autoFocus disabled={isSubmitting} onClick={() => setOtherSession(undefined)}>Cancel</Button>
+          <Button variant="contained" disabled={isSubmitting} onClick={handleSubmit((f) => onSubmit(f, otherSession))}>
+            Log out there and continue here
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <form onSubmit={handleSubmit((f) => onSubmit(f))} noValidate>
         <Stack gap={2}>
           <TextField label="Work email" type="email" autoFocus={!remembered} autoComplete="username"
             {...register('email', {

@@ -81,10 +81,10 @@ Every response carries `X-Request-ID`. Send your own `X-Request-ID` header to co
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
 | GET | /health | – | DB connectivity, engine version |
-| POST | /auth/login | – | Form `username` (carries the user's **email**, per the OAuth2 field name), `password` → JWT, user, `must_change_password` |
+| POST | /auth/login | – | Form `username` (carries the user's **email**, per the OAuth2 field name), `password` → JWT, user, `must_change_password`. An active login returns HTTP 409 (`ACTIVE_SESSION`). After confirmation, repeat the form with `replace_session` set to the returned `error.details.session_id`. |
 | GET | /auth/me | any | Current user and permissions |
 | POST | /auth/change-password | any | `{current_password, new_password}` |
-| POST | /auth/logout | any | Audit logout |
+| POST | /auth/logout | any | End the active session and record logout |
 | GET | /masters/branches, /masters/products, /masters/states, /masters/roles, /masters/users | any | Lookups |
 | POST | /masters/branches, /masters/products | user:manage | Create masters (a branch's state is added to the State master) |
 | GET/POST | /settings/branches | user:manage | Branch master with loan and user counts / add a branch (`code`, `name`, `state`, optional `region`; a new state is added to the State master) |
@@ -206,7 +206,7 @@ All endpoints need the `simulation:bulk` permission. Saving results as proposals
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/simulation-batches/filter-options` | Values in the loan book for the criteria dropdowns (manufacturers, NPA flags, PTC, ...) |
+| GET | `/simulation-batches/filter-options` | Values in the loan book for the criteria dropdowns (manufacturers, NPA flags, NACH, ...) |
 | POST | `/simulation-batches/match` | Body: `LoanCriteria`. Number of loans, total POS / overdue, DPD mix, first 50 loans |
 | POST | `/simulation-batches` | Queue a batch (`202`); runs in the background. Poll `GET /simulation-batches/{id}` |
 | GET | `/simulation-batches` | Batch history (paged) |
@@ -220,7 +220,7 @@ All endpoints need the `simulation:bulk` permission. Saving results as proposals
 | GET/POST | `/simulation-criteria-presets` | Saved criteria, shared across the organisation |
 | PUT/DELETE | `/simulation-criteria-presets/{id}` | Only the creator or an administrator |
 
-`LoanCriteria` (every field optional): `loan_ids`, `loan_numbers`, `pos_min/max`, `overdue_min/max`, `emi_min/max`, `dpd_min/max`, `dpd_buckets` (`0`, `1-30`, `31-60`, `61-90`, `90+`), `emis_paid_min/max`, `emis_pending_min/max`, `vintage_min/max` (months since disbursement), `rate_min/max`, `states`, `branch_ids`, `product_ids`, `manufacturers`, `vehicle_conditions`, `npa_flags`, `npa_sub_classes`, `ptc_flags`, `exclude_in_progress`, `exclude_restructured`, `exclude_flagged` (the last three default to `true`).
+`LoanCriteria` (every field optional): `loan_ids`, `loan_numbers`, `pos_min/max`, `overdue_min/max`, `emi_min/max`, `dpd_min/max`, `dpd_buckets` (`0`, `1-30`, `31-60`, `61-90`, `90+`), `emis_paid_min/max`, `emis_pending_min/max`, `vintage_min/max` (months since disbursement), `rate_min/max`, `states`, `branch_ids`, `product_ids`, `manufacturers`, `vehicle_conditions`, `npa_flags`, `npa_sub_classes`, `nach_flags`, `exclude_in_progress`, `exclude_restructured`, `exclude_flagged` (the last three default to `true`).
 
 Scheme modes: `SINGLE` (one version), `COMPARE` (every version on every loan), `AUTO` (the first version in the given order that the loan qualifies for).
 

@@ -23,10 +23,11 @@ def test_health(client):
 
 
 def test_login_is_by_email(client):
-    from tests.api.conftest import PASSWORD
-    ok = client.post(f"{API}/auth/login", data={"username": "  Maker1@Example.COM ", "password": PASSWORD})
-    assert ok.status_code == 200 and ok.json()["user"]["username"] == "maker1"   # email match ignores case
-    by_name = client.post(f"{API}/auth/login", data={"username": "maker1", "password": PASSWORD})
+    from tests.api.test_password_reset import _user, OLD
+    _user("email.login@example.com")
+    ok = client.post(f"{API}/auth/login", data={"username": "  Email.Login@Example.COM ", "password": OLD})
+    assert ok.status_code == 200 and ok.json()["user"]["username"] == "email.login"
+    by_name = client.post(f"{API}/auth/login", data={"username": "email.login", "password": OLD})
     assert by_name.status_code == 401 and "email" in by_name.text.lower()        # username is no longer a login ID
 
 
@@ -102,7 +103,7 @@ def test_bulk_upload_rowwise_validation(client, maker):
              "Original_Loan_Amount,First_Disbursement_Date,Emi_Start_Date,Emi_End_Date,Due_Day," \
              "Emi_Receivable_Due_During_Period_No_Of_Emi,Emi_Received_During_The_Period_No_Of_Emi," \
              "Emi_Balance_Outstanding_No_Of_Emi,Last_Payment_Received_Date," \
-             "Current_Interest_Rate,Original_Loan_Tenure,Loan_Product,Npa_Flag,Npa Sub Classification,PTC," \
+             "Current_Interest_Rate,Original_Loan_Tenure,Loan_Product,Npa_Flag,Npa Sub Classification,NACH," \
              "Original_Emi_Amount,Loan_Balance,O_S_Principal,O_S_Interest,Loan_Dpd,Data_As_Of_Date"
     good = "UPL0001,Upload One,Wakad,PUN01,,C9001,+91 98765 43210,NEW,ACTIVE,80000,01-06-2025,05-07-2025," \
            "05-06-2027,5,17,16.65,7.35,05-11-2026,18,24,TW,N,STANDARD,Yes,3994,22000,0,0,0,01-12-2026"
@@ -155,7 +156,7 @@ def test_bulk_upload_rowwise_validation(client, maker):
     assert loan["spoke_branch"] == "Wakad" and loan["vehicle_condition"] == "NEW" and loan["npa_flag"] == "N"
     assert loan["disbursement_date"] == "2025-06-01" and loan["emi_frequency"] == "MONTHLY"
     assert loan["last_payment_date"] == "2026-11-05"
-    assert loan["ptc_flag"] == "Y"  # "Yes" in the file is stored as Y
+    assert loan["nach_flag"] == "Y"  # "Yes" in the file is stored as Y
     assert loan["emis_paid"] == 16.65 and loan["emis_balance"] == 7.35  # partial EMI counts are accepted
     branches = client.get(f"{API}/masters/branches", headers=maker).json()
     assert not any("NOWHERE" in b["code"] for b in branches)
@@ -175,7 +176,7 @@ def test_bulk_upload_rowwise_validation(client, maker):
     assert head.index("Total POS") == head.index("Loan_Dpd") + 1
     assert rows["UPL0001"]["Total POS"] == 22000 and rows["UPL0001"]["Emi_Received_During_The_Period_No_Of_Emi"] == 16.65
     assert "cannot be rescheduled or restructured" in rows["UPL0006"]["Flags"] and rows["UPL0001"]["Flags"] is None
-    assert head.index("PTC") == head.index("Npa Sub Classification") + 1 and rows["UPL0001"]["PTC"] == "Y"
+    assert head.index("NACH") == head.index("Npa Sub Classification") + 1 and rows["UPL0001"]["NACH"] == "Yes"
     r = client.get(f"{API}/loans/export", params={"flagged": True}, headers=maker)
     assert [row[0] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows(min_row=2, values_only=True)] == ["UPL0006"]
     # deleting one upload record keeps the imported loans and the other records

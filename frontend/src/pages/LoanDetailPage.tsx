@@ -434,8 +434,8 @@ export default function LoanDetailPage() {
             help="EMI balance outstanding as reported by the LMS (Loan Management System)." />}
           <Field label="NPA flag" value={titleCase(loan.npa_flag) || '-'} help="Whether the LMS classifies the loan as a non-performing asset." />
           <Field label="NPA sub class" value={loan.npa_sub_class || '-'} help={asset.help} />
-          <Field label="PTC" value={loan.ptc_flag === 'Y' ? 'Yes' : loan.ptc_flag === 'N' ? 'No' : loan.ptc_flag}
-            help="Pass Through Certificate: whether the loan is in a securitised pool." />
+          <Field label="NACH" value={loan.nach_flag === 'Y' ? 'Yes' : loan.nach_flag === 'N' ? 'No' : loan.nach_flag}
+            help="Whether the loan has a NACH mandate." />
         </GridBox>
       </Paper>
 

@@ -5,14 +5,15 @@
 | Aspect | Implementation |
 |---|---|
 | Sign-in | Email (case-insensitive) + password → `POST /api/v1/auth/login` (OAuth2 password form; the `username` field carries the email) |
-| Session token | JWT, HS256, signed with `JWT_SECRET_KEY`; claims `sub` (username), `role`, `iat`, `iat_ms`, `exp`. Lifetime `ACCESS_TOKEN_EXPIRE_MINUTES` (60). The SPA slides it with `POST /auth/refresh` while the user is active |
+| Session token | JWT, HS256, signed with `JWT_SECRET_KEY`; claims `sid` (active session ID), `sub` (username), `role`, `iat`, `iat_ms`, `exp`. Lifetime `ACCESS_TOKEN_EXPIRE_MINUTES` (60). The SPA slides it with `POST /auth/refresh` while the user is active |
+| Concurrent sign-in | One active login per account. A second sign-in prompts for confirmation before replacing it. Logout and password reset release the session. |
 | Token storage (browser) | `sessionStorage` (cleared when the tab closes); sent as `Authorization: Bearer …`. No cookies, so no CSRF exposure |
-| Per-request checks | Signature and expiry; user exists, is active and not deleted; token issued after `users.tokens_valid_after` (a password reset ends every earlier session) |
+| Per-request checks | Signature, expiry and matching active session ID; user exists, is active and not deleted; token issued after `users.tokens_valid_after` (a password reset ends every earlier session) |
 | Passwords | bcrypt, cost 12. Policy: ≥ 8 characters with upper, lower, digit and special character; must differ from the current one; forced change at first sign-in and after 90 days |
 | Brute force | Per account: 5 failures → locked 15 min (HTTP 423). Per IP: 20 failures in 15 min → HTTP 429 for that address (real client IPs via Nginx; behind a load balancer see [KNOWN_ISSUES.md](KNOWN_ISSUES.md) #2). Failures are recorded even for unknown emails |
 | Account creation | Only by an admin, directly or by approving a "Request access" submission. First password from an emailed one-time invitation (valid 48 h) or a temporary password that must be changed |
 | Password reset | One-time emailed link, valid 30 min, only its SHA-256 stored, max 3 per account per hour. Public endpoints answer identically for known and unknown emails and send mail after responding (no account enumeration by message or timing) |
-| Not provided | SSO / LDAP / Active Directory, multi-factor authentication, session list / remote sign-out of one device |
+| Not provided | SSO / LDAP / Active Directory, multi-factor authentication, session list |
 
 ## 2. Authorization
 

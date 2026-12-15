@@ -27,7 +27,7 @@ const LMS_TEXT = [
   ['loan_status', 'Loan status'],
   ['npa_flag', 'NPA flag'],
   ['npa_sub_class', 'NPA sub class'],
-  ['ptc_flag', 'PTC'],
+  ['nach_flag', 'NACH'],
 ] as const;
 const optInt = { pattern: { value: /^\d+$/, message: 'Whole number' } };
 // EMI counts reported by the LMS can be partial, e.g. 11.65
@@ -175,9 +175,9 @@ export default function LoanFormPage() {
         <Paper sx={{ p: 2, mb: 2 }}>
           <Typography variant="subtitle1" gutterBottom>LMS details</Typography>
           <GridBox min={200}>
-            {LMS_TEXT.map(([k, l]) => (k === 'ptc_flag' ? (
+            {LMS_TEXT.map(([k, l]) => (k === 'nach_flag' ? (
               <Controller key={k} name={k} control={control} render={({ field }) => (
-                <TextField select label="PTC (securitised pool)" {...field} value={field.value || ''}>
+                <TextField select label="NACH" {...field} value={field.value || ''}>
                   <MenuItem value=""><em>Not specified</em></MenuItem>
                   <MenuItem value="Y">Yes</MenuItem>
                   <MenuItem value="N">No</MenuItem>

@@ -136,6 +136,9 @@ Alembic, in `backend/alembic/versions/`. The URL comes from `DATABASE_URL` (via 
 | 0019_proposal_pdf_head_office | Permission description change (data) |
 | 0020_branch_active | `branches.is_active` |
 | 0021_role_descriptions | Fills empty role descriptions (data) |
+| 0022_security_query_indexes | Indexes for authentication and audit lookups |
+| 0023_loan_nach_flag | Renames `loan_accounts.ptc_flag` to `nach_flag` and carries saved bulk selection criteria forward |
+| 0024_active_login_session | Adds the active session ID and expiry to `users` |
 
 **How migrations run.**
 

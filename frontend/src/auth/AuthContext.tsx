@@ -21,7 +21,7 @@ interface AuthState {
   /** Signed in, but the server could not be reached to load the session (not a sign-out). */
   serverDown: boolean;
   mustChangePassword: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, replaceSession?: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   can: (permission: string) => boolean;
@@ -83,10 +83,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const events = ['mousedown', 'keydown', 'scroll', 'touchstart', 'mousemove'] as const;
     events.forEach((e) => window.addEventListener(e, markActive, { passive: true }));
+    const checkOnReturn = () => {
+      if (document.visibilityState === 'visible' && tokenStore.get()) {
+        void api.get('/auth/me').catch(() => { /* the interceptor handles an ended session */ });
+      }
+    };
+    document.addEventListener('visibilitychange', checkOnReturn);
     lastRenewal.current = Date.now();
 
     const timer = window.setInterval(async () => {
-      const claims = tokenClaims(tokenStore.get());
+      const originalToken = tokenStore.get();
+      const claims = tokenClaims(originalToken);
       if (!claims) return;
       const now = Date.now() / 1000;
       const lifetime = claims.exp - claims.iat;
@@ -95,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (activeSinceRenewal && claims.exp - now < lifetime / 2 && claims.exp > now) {
         try {
           const { data } = await api.post('/auth/refresh');
+          if (tokenStore.get() !== originalToken) return;
           tokenStore.set(data.access_token);
           lastRenewal.current = Date.now();
         } catch {
@@ -105,12 +113,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       events.forEach((e) => window.removeEventListener(e, markActive));
+      document.removeEventListener('visibilitychange', checkOnReturn);
       window.clearInterval(timer);
     };
   }, [user]);
 
-  const login = async (username: string, password: string) => {
+  const login = async (username: string, password: string, replaceSession?: string) => {
     const body = new URLSearchParams({ username, password });
+    if (replaceSession) body.set('replace_session', replaceSession);
     const { data } = await api.post('/auth/login', body, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     });

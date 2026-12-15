@@ -116,7 +116,7 @@ def criteria_query(c: LoanCriteria, scope: Optional[list[int]], today: Optional[
         q = q.where(LoanAccount.product_id.in_(c.product_ids))
     for col, values in ((LoanAccount.manufacturer, c.manufacturers), (LoanAccount.vehicle_condition, c.vehicle_conditions),
                         (LoanAccount.npa_flag, c.npa_flags), (LoanAccount.npa_sub_class, c.npa_sub_classes),
-                        (LoanAccount.ptc_flag, c.ptc_flags)):
+                        (LoanAccount.nach_flag, c.nach_flags)):
         if values:
             q = q.where(_in(col, values))
     if c.exclude_in_progress:
@@ -161,7 +161,7 @@ def filter_options(db: Session, scope: Optional[list[int]]) -> dict[str, list[st
     out: dict[str, list[str]] = {}
     for key, col in (("manufacturers", LoanAccount.manufacturer), ("vehicle_conditions", LoanAccount.vehicle_condition),
                      ("npa_flags", LoanAccount.npa_flag), ("npa_sub_classes", LoanAccount.npa_sub_class),
-                     ("ptc_flags", LoanAccount.ptc_flag)):
+                     ("nach_flags", LoanAccount.nach_flag)):
         q = select(col).where(LoanAccount.is_deleted.is_(False), col.is_not(None), func.trim(col) != "").distinct()
         if scope is not None:
             q = q.where(LoanAccount.branch_id.in_(scope))

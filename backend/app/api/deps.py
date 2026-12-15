@@ -27,6 +27,8 @@ def get_current_user(request: Request, token: str = Depends(oauth2_scheme), db: 
     user = db.scalar(select(User).where(User.username == payload.get("sub"), User.is_deleted.is_(False)))
     if not user or not user.is_active:
         raise AppError("User is inactive or not found", "INVALID_USER", 401)
+    if not payload.get("sid") or payload["sid"] != user.active_session_id:
+        raise AppError("This session has ended. Sign in again.", "SESSION_ENDED", 401)
     # A password reset ends every session signed in before it (millisecond precision; older tokens carry only "iat").
     cutoff = user.tokens_valid_after
     if cutoff is not None:

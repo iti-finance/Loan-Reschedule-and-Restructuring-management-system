@@ -23,9 +23,12 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (r) => r,
   (error: AxiosError) => {
-    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
+    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')
+        && error.config?.headers.Authorization === `Bearer ${tokenStore.get()}`) {
       tokenStore.clear();
-      if (window.location.pathname !== '/login') window.location.assign('/login?expired=1');
+      if (window.location.pathname !== '/login') {
+        window.location.assign(errorCode(error) === 'SESSION_ENDED' ? '/login?sessionEnded=1' : '/login?expired=1');
+      }
     }
     return Promise.reject(error);
   },
@@ -40,6 +43,14 @@ interface ErrorBody {
 export function errorCode(e: unknown): string | undefined {
   const body = (e as AxiosError<ErrorBody>).response?.data;
   return body instanceof Blob ? undefined : body?.error?.code;
+}
+
+export function activeSessionId(e: unknown): string | undefined {
+  if (errorCode(e) !== 'ACTIVE_SESSION') return undefined;
+  const details = (e as AxiosError<ErrorBody>).response?.data?.error?.details;
+  if (details && typeof details === 'object' && 'session_id' in details && typeof details.session_id === 'string') {
+    return details.session_id;
+  }
 }
 
 /** Turns the backend's error envelope into a readable message (including field-level details). */

@@ -28,3 +28,47 @@ def test_refresh_rejects_expired_token(client):
 
 def test_refresh_requires_token(client):
     assert client.post(f"{API}/auth/refresh").status_code == 401
+
+
+def test_confirm_replacement_and_reject_stale_sessions(client):
+    from tests.api.test_password_reset import _user, OLD
+    email = "session.transfer@example.com"
+    _user(email)
+    credentials = {"username": email, "password": OLD}
+
+    def headers(response):
+        assert response.status_code == 200, response.text
+        return {"Authorization": "Bearer " + response.json()["access_token"]}
+
+    first = headers(client.post(f"{API}/auth/login", data=credentials))
+    assert client.post(f"{API}/auth/login", data={**credentials, "password": "incorrect"}).status_code == 401
+    conflict = client.post(f"{API}/auth/login", data=credentials)
+    assert conflict.status_code == 409 and conflict.json()["error"]["code"] == "ACTIVE_SESSION"
+    confirmed = {**credentials, "replace_session": conflict.json()["error"]["details"]["session_id"]}
+    refreshed = headers(client.post(f"{API}/auth/refresh", headers=first))
+    second = headers(client.post(f"{API}/auth/login", data=confirmed))
+    assert client.post(f"{API}/auth/login", data=confirmed).status_code == 409
+    assert client.get(f"{API}/auth/me", headers=first).status_code == 401
+    assert client.post(f"{API}/auth/refresh", headers=refreshed).status_code == 401
+    assert client.post(f"{API}/auth/logout", headers=first).status_code == 401
+    assert client.get(f"{API}/auth/me", headers=second).status_code == 200
+    assert client.post(f"{API}/auth/logout", headers=second).status_code == 200
+    assert client.get(f"{API}/auth/me", headers=second).status_code == 401
+    assert client.post(f"{API}/auth/login", data=credentials).status_code == 200
+
+
+def test_expired_session_does_not_prompt_for_takeover(client):
+    from sqlalchemy import update
+    from app.core.database import SessionLocal
+    from app.models import User
+    from tests.api.test_password_reset import _user, OLD
+
+    email = "session.expired@example.com"
+    _user(email)
+    credentials = {"username": email, "password": OLD}
+    first = client.post(f"{API}/auth/login", data=credentials)
+    assert first.status_code == 200
+    with SessionLocal.begin() as db:
+        db.execute(update(User).where(User.email == email)
+                   .values(session_expires_at=datetime.now(timezone.utc) - timedelta(seconds=1)))
+    assert client.post(f"{API}/auth/login", data=credentials).status_code == 200

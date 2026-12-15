@@ -58,6 +58,8 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     password_changed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    active_session_id: Mapped[Optional[str]] = mapped_column(String(32))
+    session_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     # Sign-in tokens issued before this moment are refused: set by a password reset, which ends every session.
     tokens_valid_after: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     # Invited and not yet signed in: the user sets the first password through the emailed invitation link.

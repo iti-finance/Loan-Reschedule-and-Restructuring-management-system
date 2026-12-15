@@ -41,7 +41,7 @@ const RANGES: { keys: RangeKey; label: string; chip: string; unit: string; money
 
 const LISTS: { key: keyof LoanCriteria; label: string; opt: keyof FilterOptions }[] = [
   { key: 'npa_flags', label: 'NPA flag', opt: 'npa_flags' },
-  { key: 'ptc_flags', label: 'PTC pool', opt: 'ptc_flags' },
+  { key: 'nach_flags', label: 'NACH', opt: 'nach_flags' },
 ];
 
 const EXCLUSIONS: { key: 'exclude_in_progress' | 'exclude_restructured' | 'exclude_flagged'; label: string; hint: string }[] = [
@@ -120,6 +120,10 @@ function Range({ label, unit, money, int, hint, minOnly, lo, hi, onChange }: {
   );
 }
 
+function nachLabel(value: string) {
+  return value === 'Y' ? 'Yes' : value === 'N' ? 'No' : value;
+}
+
 /** The active criteria in words, each with the patch that clears it. */
 export function criteriaChips(value: LoanCriteria, branches: Branch[], products: Product[]) {
   const chips: { label: string; clear: Partial<LoanCriteria> }[] = [];
@@ -141,7 +145,10 @@ export function criteriaChips(value: LoanCriteria, branches: Branch[], products:
   });
   LISTS.forEach(({ key, label }) => {
     const v = value[key] as string[] | undefined;
-    if (v?.length) chips.push({ label: `${label}: ${v.join(', ')}`, clear: { [key]: [] } });
+    if (v?.length) {
+      const labels = key === 'nach_flags' ? v.map(nachLabel) : v;
+      chips.push({ label: `${label}: ${labels.join(', ')}`, clear: { [key]: [] } });
+    }
   });
   if (value.loan_numbers?.length) chips.push({ label: `${value.loan_numbers.length} listed loan number(s)`, clear: { loan_numbers: [] } });
   if (value.loan_ids?.length) chips.push({ label: `${value.loan_ids.length} chosen loan(s)`, clear: { loan_ids: [] } });
@@ -382,7 +389,7 @@ export default function LoanCriteriaPanel({ value, onChange, matched }: {
             onChange={(v) => set({ product_ids: v.map((p) => p.id) })} />
           {[LISTS[1]].map((l) => (
             <MultiPick key={l.key} label={l.label} options={opts?.[l.opt] ?? []} value={(value[l.key] as string[]) ?? []}
-              getLabel={(s) => s} getKey={(s) => s} onChange={(v) => set({ [l.key]: v })} />
+                getLabel={nachLabel} getKey={(s) => s} onChange={(v) => set({ [l.key]: v })} />
           ))}
         </Group>}
         {mode === 'list' && (

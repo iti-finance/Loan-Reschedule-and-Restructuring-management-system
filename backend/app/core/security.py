@@ -1,6 +1,6 @@
 """Password hashing (bcrypt), password policy and JWT handling."""
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
 
 import bcrypt
@@ -35,14 +35,11 @@ def password_policy_errors(password: str) -> list[str]:
     return errors
 
 
-def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = None) -> tuple[str, int]:
+def create_access_token(subject: str, role: str, session_id: str, now: datetime) -> tuple[str, int]:
     expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    now = datetime.now(timezone.utc)
     # "iat" is whole seconds; "iat_ms" lets a password reset cut off sessions issued earlier in the same second.
     payload = {"sub": subject, "role": role, "iat": now, "iat_ms": int(now.timestamp() * 1000), "exp": now + expires,
-               "type": "access"}
-    if extra:
-        payload.update(extra)
+               "type": "access", "sid": session_id}
     token = jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
     return token, int(expires.total_seconds())
 

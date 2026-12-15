@@ -50,8 +50,8 @@ export interface Loan {
   spoke_branch?: string | null; vehicle_condition?: string | null; manufacturer?: string | null;
   loan_status?: string | null; closure_date?: string | null; due_day?: number | null; emis_due?: number | null;
   emis_balance?: number | null; npa_flag?: string | null; npa_sub_class?: string | null;
-  /** PTC (Pass Through Certificate / securitised pool): Y | N */
-  ptc_flag?: string | null;
+  /** NACH mandate status: Y | N */
+  nach_flag?: string | null;
   source: string; overdue_components: { component_code: string; amount: Money }[]; total_overdue: Money;
   has_actual_schedule: boolean; updated_at: string;
   /** Data issues flagged by the server, e.g. no future EMIs (cannot be rescheduled). */
@@ -264,7 +264,7 @@ export interface LoanCriteria {
   emis_paid_min?: number; emis_paid_max?: number; emis_pending_min?: number; emis_pending_max?: number;
   vintage_min?: number; vintage_max?: number; rate_min?: string; rate_max?: string;
   states?: string[]; branch_ids?: number[]; product_ids?: number[]; manufacturers?: string[];
-  vehicle_conditions?: string[]; npa_flags?: string[]; npa_sub_classes?: string[]; ptc_flags?: string[];
+  vehicle_conditions?: string[]; npa_flags?: string[]; npa_sub_classes?: string[]; nach_flags?: string[];
   exclude_in_progress?: boolean; exclude_restructured?: boolean; exclude_flagged?: boolean;
 }
 
@@ -279,7 +279,7 @@ export interface MatchSummary {
 }
 
 export interface FilterOptions {
-  manufacturers: string[]; vehicle_conditions: string[]; npa_flags: string[]; npa_sub_classes: string[]; ptc_flags: string[];
+  manufacturers: string[]; vehicle_conditions: string[]; npa_flags: string[]; npa_sub_classes: string[]; nach_flags: string[];
 }
 
 export interface CriteriaPreset {

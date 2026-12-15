@@ -50,7 +50,7 @@ def _clone_payload(loan: dict, lan: str) -> dict:
     keep = ("customer_id", "customer_name", "mobile_number", "vehicle_registration_number", "vehicle_condition",
             "manufacturer", "loan_status", "original_loan_amount", "disbursement_date", "first_emi_date",
             "maturity_date", "due_day", "emis_due", "emis_paid", "emis_balance", "last_payment_date", "interest_rate",
-            "original_tenure", "npa_flag", "npa_sub_class", "ptc_flag", "emi_amount", "principal_outstanding",
+            "original_tenure", "npa_flag", "npa_sub_class", "nach_flag", "emi_amount", "principal_outstanding",
             "emis_pending", "next_due_date", "current_dpd", "data_as_of_date", "spoke_branch", "repayment_frequency",
             "interest_method")
     body = {k: loan[k] for k in keep if k in loan}
