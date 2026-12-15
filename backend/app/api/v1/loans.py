@@ -459,6 +459,7 @@ def upload_detail(upload_id: int, db: Session = Depends(get_db), _: User = Depen
 def _upload_out(r: BulkUploadHistory, include_rows: bool = False) -> dict:
     d = {"id": r.id, "upload_type": r.upload_type, "file_name": r.file_name, "status": r.status, "total_rows": r.total_rows,
          "valid_rows": r.valid_rows, "error_rows": r.error_rows, "imported_rows": r.imported_rows,
+         "uploaded_by": r.uploader.full_name,
          "created_at": r.created_at.isoformat() if r.created_at else None, "error_message": r.error_message}
     if include_rows:
         d["rows"] = [{k: v for k, v in x.items() if k != "payload"} for x in (r.row_results or [])]

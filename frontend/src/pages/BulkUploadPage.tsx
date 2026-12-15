@@ -25,7 +25,7 @@ interface RowResult {
 
 interface Upload {
   id: number; upload_type?: string; file_name: string; status: string; total_rows: number; valid_rows: number;
-  error_rows: number; imported_rows: number; created_at: string; error_message?: string; rows?: RowResult[];
+  error_rows: number; imported_rows: number; created_at: string; uploaded_by: string; error_message?: string; rows?: RowResult[];
 }
 
 type Kind = 'loans' | 'schedules';
@@ -352,6 +352,7 @@ function UploadPanel({ kind }: { kind: Kind }) {
           <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap" sx={{ mb: 1 }}>
             <Box sx={{ flexGrow: 1 }}>
               <Typography variant="subtitle1">{current.file_name}</Typography>
+              <Typography variant="body2" color="text.secondary">Uploaded by {current.uploaded_by}</Typography>
               {perLoan && <Typography variant="caption" color="text.secondary">Counts are per loan</Typography>}
             </Box>
             <StatusChip status={current.status} />
@@ -412,7 +413,7 @@ function UploadPanel({ kind }: { kind: Kind }) {
         </Stack>
         <Table size="small">
           <TableHead><TableRow>
-            <TableCell>Date</TableCell><TableCell>File</TableCell><TableCell>Status</TableCell>
+            <TableCell>Date</TableCell><TableCell>File</TableCell><TableCell>Uploaded by</TableCell><TableCell>Status</TableCell>
             <TableCell align="right">{perLoan ? 'Loans' : 'Rows'}</TableCell><TableCell align="right">Valid</TableCell>
             <TableCell align="right">Errors</TableCell><TableCell align="right">Imported</TableCell>
             <TableCell padding="checkbox" />
@@ -421,6 +422,7 @@ function UploadPanel({ kind }: { kind: Kind }) {
             {history.map((h) => (
               <TableRow key={h.id} hover sx={{ cursor: 'pointer' }} onClick={() => open(h.id)}>
                 <TableCell>{fmtDate(h.created_at)}</TableCell><TableCell>{h.file_name}</TableCell>
+                <TableCell>{h.uploaded_by}</TableCell>
                 <TableCell><StatusChip status={h.status} /></TableCell>
                 <TableCell align="right">{h.total_rows}</TableCell><TableCell align="right">{h.valid_rows}</TableCell>
                 <TableCell align="right">{h.error_rows}</TableCell><TableCell align="right">{h.imported_rows}</TableCell>

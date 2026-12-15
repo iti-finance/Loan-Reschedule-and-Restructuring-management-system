@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Optional
 
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigId, JSONType, TimestampMixin
 
@@ -41,4 +41,5 @@ class BulkUploadHistory(Base, TimestampMixin):
     imported_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     row_results: Mapped[list[Any]] = mapped_column(JSONType, nullable=False, default=list)
     uploaded_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    uploader = relationship("User", lazy="joined")
     error_message: Mapped[Optional[str]] = mapped_column(String(500))
