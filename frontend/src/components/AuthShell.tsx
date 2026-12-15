@@ -25,13 +25,13 @@ export default function AuthShell({ title, subtitle, children }: { title: string
       <Box component="aside" sx={(t) => ({
         bgcolor: t.palette.mode === 'dark' ? '#0F1E1D' : '#234E4B', color: '#F3ECE9',
         px: { xs: 3, md: 7 }, py: { xs: 2.5, md: 6 }, display: 'flex', flexDirection: 'column',
-        justifyContent: { md: 'space-between' }, gap: 2,
+        gap: 2,
       })}>
         <Box>
           <Typography sx={{ fontWeight: 700, letterSpacing: 1, fontSize: { xs: 18, md: 20 }, lineHeight: 1.2 }}>LRMS</Typography>
           <Typography sx={{ fontSize: { xs: 12.5, md: 14 }, opacity: 0.85, mt: 0.25 }}>Loan Restructuring Management System</Typography>
         </Box>
-        <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', justifyContent: 'center', flexGrow: 1 }}>
           <Typography component="h2" sx={{ fontSize: 38, fontWeight: 600, lineHeight: 1.15, mb: 4 }}>
             Loan relief,<br />decided with{' '}
             {/* the page's one coral word: #EC6745 is only 2.9:1 on teal, so a light coral step (#F7A68E, 4.8:1) */}
