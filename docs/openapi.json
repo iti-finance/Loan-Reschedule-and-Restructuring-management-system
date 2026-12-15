@@ -2336,7 +2336,7 @@
           "loans"
         ],
         "summary": "Remove Loan",
-        "description": "Soft delete: the loan leaves every list, but its audit trail and finished proposals are kept.\nUploading or creating the same Loan_No again restores it.",
+        "description": "Soft delete: the loan leaves every list, but its audit trail and finished proposals are kept.\nUploading or creating the same Loan_No again creates a fresh loan record.",
         "operationId": "remove_loan_api_v1_loans__loan_id__delete",
         "security": [
           {

@@ -400,7 +400,7 @@ def validate_loan_rows(db: Session, headers: list[str], rows: list[dict[str, Any
     lans = [_text(r[lan_col]) if r.get(lan_col) not in (None, "") else "" for r in rows]
     seen: dict[str, int] = {}
     masters = _Masters(db)
-    # a deleted loan's number counts as new: importing it restores the loan (see upsert_loan)
+    # A deleted loan's number counts as new; its historical record stays deleted.
     existing = set(db.scalars(select(LoanAccount.loan_account_number)
                               .where(LoanAccount.loan_account_number.in_([x for x in lans if x]),
                                      LoanAccount.is_deleted.is_(False))).all())
@@ -472,8 +472,9 @@ def _import_loan(db: Session, user: User, rec: BulkUploadHistory, payload: dict[
     for kind, info in (payload.pop("_new_masters", None) or {}).items():
         _ensure_master(db, user, kind, info)
     data = LoanIn(**payload)
-    existing = db.scalar(select(LoanAccount).where(LoanAccount.loan_account_number == data.loan_account_number))
-    action = "LOAN_CREATED" if existing is None else "LOAN_RESTORED" if existing.is_deleted else "LOAN_UPDATED"
+    existing = db.scalar(select(LoanAccount).where(LoanAccount.loan_account_number == data.loan_account_number,
+                                                   LoanAccount.is_deleted.is_(False)))
+    action = "LOAN_CREATED" if existing is None else "LOAN_UPDATED"
     loan, old, new = upsert_loan(db, data, user, "UPLOAD", rec.id, existing)
     write_audit(db, action, user, "loan_account", loan.id, old, new)
 

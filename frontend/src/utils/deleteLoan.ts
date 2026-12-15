@@ -10,7 +10,7 @@ export async function confirmDeleteLoan(loan: Pick<Loan, 'id' | 'loan_account_nu
     `Delete loan ${loan.loan_account_number} (${loan.customer_name})?\n\n` +
       'It will be removed from Loan Accounts, together with its draft simulations. ' +
       'Rejected and implemented proposals are kept as history. ' +
-      'Uploading or creating the same Loan_No again restores it.',
+      'Uploading or creating the same Loan_No again starts a fresh loan record.',
   );
   if (!ok) return null;
   const { data } = await api.delete<{ message: string; draft_simulations_deleted: string[] }>(`/loans/${loan.id}`);

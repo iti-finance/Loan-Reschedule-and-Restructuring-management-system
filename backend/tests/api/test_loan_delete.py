@@ -1,4 +1,8 @@
-"""Deleting loan accounts: permission, in-progress proposals block it, drafts go with it, re-create restores it."""
+"""Deleting loan accounts: permission, proposal rules, and fresh reuse of a deleted loan number."""
+from sqlalchemy import select
+
+from app.core.database import SessionLocal
+from app.models import LoanAccount, Simulation
 from tests.api.test_schedule_upload import _create_loan
 
 API = "/api/v1"
@@ -80,7 +84,7 @@ def test_bulk_delete_all_matching_filters(client, maker, admin):
     assert client.get(f"{API}/loans/{keep}", headers=admin).status_code == 200
 
 
-def test_delete_removes_drafts_and_recreate_restores(client, maker, admin):
+def test_delete_removes_drafts_and_recreate_starts_fresh(client, maker, admin):
     loan_id = _create_loan(client, maker, "DELLAN003")
     sid = _sim(client, maker, loan_id)
     r = client.delete(f"{API}/loans/{loan_id}", headers=admin)
@@ -92,6 +96,53 @@ def test_delete_removes_drafts_and_recreate_restores(client, maker, admin):
     assert sid not in [s["id"] for s in sims]
     logs = client.get(f"{API}/audit-logs", params={"action": "LOAN_DELETED", "entity_id": str(loan_id)}, headers=admin)
     assert logs.status_code == 200 and "DELLAN003" in logs.text, logs.text
-    # the same Loan_No can be created again: the deleted record is restored
-    assert _create_loan(client, maker, "DELLAN003") == loan_id
-    assert client.get(f"{API}/loans/{loan_id}", headers=maker).status_code == 200
+    new_id = _create_loan(client, maker, "DELLAN003")
+    assert new_id != loan_id
+    assert client.get(f"{API}/loans/{loan_id}", headers=maker).status_code == 404
+    fresh = client.get(f"{API}/loans/{new_id}", headers=maker).json()
+    assert fresh["restructure_status"] == "NORMAL"
+    assert not fresh["has_actual_schedule"]
+    with SessionLocal() as db:
+        old = db.get(LoanAccount, loan_id)
+        assert old.is_deleted and old.loan_account_number == "DELLAN003"
+        assert db.get(Simulation, sid).loan_account_id == loan_id
+        assert db.scalar(select(LoanAccount.id).where(LoanAccount.loan_account_number == "DELLAN003",
+                                                      LoanAccount.is_deleted.is_(False))) == new_id
+
+
+def test_upload_after_delete_creates_new_loan(client, maker, admin):
+    old_id = _create_loan(client, maker, "DELLANUPLOAD")
+    assert client.delete(f"{API}/loans/{old_id}", headers=admin).status_code == 200
+    header = ("Loan_No,Customer_Name,Hub_Branch,Original_Loan_Amount,First_Disbursement_Date,"
+              "Emi_Start_Date,Emi_End_Date,Emi_Receivable_Due_During_Period_No_Of_Emi,"
+              "Emi_Received_During_The_Period_No_Of_Emi,Current_Interest_Rate,Original_Loan_Tenure,"
+              "Loan_Product,Original_Emi_Amount,Loan_Balance,O_S_Principal,O_S_Interest,Loan_Dpd,Data_As_Of_Date")
+    row = ("DELLANUPLOAD,New Borrower,PUN01,80000,01-06-2025,05-07-2025,05-06-2027,"
+           "17,16,18,24,CV,3994,22000,0,0,0,01-12-2026")
+    content = f"{header}\n{row}\n".encode()
+    r = client.post(f"{API}/uploads/loans", files={"file": ("loan.csv", content, "text/csv")}, headers=maker)
+    assert r.status_code == 200 and r.json()["valid_rows"] == 1, r.text
+    upload_id = r.json()["id"]
+    assert client.post(f"{API}/uploads/{upload_id}/process", headers=maker).status_code == 200
+    listing = client.get(f"{API}/loans", params={"search": "DELLANUPLOAD"}, headers=maker).json()
+    assert listing["total"] == 1
+    fresh = listing["items"][0]
+    assert fresh["id"] != old_id and fresh["restructure_status"] == "NORMAL"
+    assert fresh["customer_name"] == "New Borrower"
+    with SessionLocal() as db:
+        assert db.get(LoanAccount, old_id).is_deleted
+
+
+def test_implemented_status_stays_with_deleted_record(client, maker, admin):
+    old_id = _create_loan(client, maker, "DELLANFINISHED")
+    old_sim_id = _sim(client, maker, old_id)
+    with SessionLocal.begin() as db:
+        db.get(Simulation, old_sim_id).status = "IMPLEMENTED"
+    assert client.delete(f"{API}/loans/{old_id}", headers=admin).status_code == 200
+    new_id = _create_loan(client, maker, "DELLANFINISHED")
+    assert new_id != old_id
+    fresh = client.get(f"{API}/loans/{new_id}", headers=maker).json()
+    assert fresh["restructure_status"] == "NORMAL" and fresh["restructure_ref"] is None
+    assert _sim(client, maker, new_id) != old_sim_id
+    with SessionLocal() as db:
+        assert db.get(Simulation, old_sim_id).loan_account_id == old_id

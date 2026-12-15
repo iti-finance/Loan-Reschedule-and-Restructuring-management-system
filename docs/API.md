@@ -155,7 +155,7 @@ Every response carries `X-Request-ID`. Send your own `X-Request-ID` header to co
 | POST | /access-requests/{id}/approve ; /reject | user:manage | Approve (role, branch, delivery invite \| password) / reject with reason |
 | POST | /users/{id}/invite | user:manage | Resend the invitation to a user who has not signed in yet |
 | GET | /loans/counts ; /loans/export | loan:read | Tab counts / Excel export of the Loan Accounts list (same filters) |
-| DELETE | /loans/{id} ; POST /loans/bulk-delete | loan:delete | Soft delete (one / several, each checked) |
+| DELETE | /loans/{id} ; POST /loans/bulk-delete | loan:delete | Soft delete (one / several, each checked). Creating or uploading the same loan number later creates a new record and status. |
 | POST | /uploads/schedules | loan:upload | Bulk repayment schedules (LMS extract), validated per loan |
 | DELETE | /uploads ; /uploads/{id} | loan:upload | Clear upload history (imported data stays) |
 | PUT/DELETE | /schemes/{id} | scheme:manage | Edit / delete a scheme |

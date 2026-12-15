@@ -67,7 +67,7 @@ except the two join tables, `role_permissions` and `user_branches`, which use co
 | `roles`, `permissions`, `branches`, `products`, `scheme_master` | `code` |
 | `states` | `name`, `code` |
 | `borrowers` | `customer_id` |
-| `loan_accounts` | `loan_account_number` |
+| `loan_accounts` | `loan_account_number` among active (`is_deleted = false`) loans |
 | `loan_overdue_components` | (`loan_account_id`, `component_code`) |
 | `loan_schedules` | (`loan_account_id`, `instalment_no`) |
 | `scheme_versions` | (`scheme_id`, `version_no`) |
@@ -139,6 +139,7 @@ Alembic, in `backend/alembic/versions/`. The URL comes from `DATABASE_URL` (via 
 | 0022_security_query_indexes | Indexes for authentication and audit lookups |
 | 0023_loan_nach_flag | Renames `loan_accounts.ptc_flag` to `nach_flag` and carries saved bulk selection criteria forward |
 | 0024_active_login_session | Adds the active session ID and expiry to `users` |
+| 0025_fresh_loan_after_delete | Restricts loan number uniqueness to active loans so a deleted number can start a fresh record |
 
 **How migrations run.**
 

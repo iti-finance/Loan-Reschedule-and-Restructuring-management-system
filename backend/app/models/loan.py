@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Index, Integer, String, UniqueConstraint, true
+from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Index, Integer, String, UniqueConstraint, text, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigId, EmiCount, Money, Rate, SoftDeleteMixin, TimestampMixin
@@ -51,9 +51,11 @@ class LoanAccount(Base, TimestampMixin, SoftDeleteMixin):
         CheckConstraint("emi_amount > 0", name="ck_loan_emi_pos"),
         CheckConstraint("current_dpd >= 0", name="ck_loan_dpd_nonneg"),
         Index("ix_loan_branch_product", "branch_id", "product_id"),
+        Index("ix_loan_accounts_loan_account_number", "loan_account_number", unique=True,
+              postgresql_where=text("is_deleted = false"), sqlite_where=text("is_deleted = 0")),
     )
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
-    loan_account_number: Mapped[str] = mapped_column(String(40), unique=True, nullable=False, index=True)
+    loan_account_number: Mapped[str] = mapped_column(String(40), nullable=False)
     borrower_id: Mapped[int] = mapped_column(ForeignKey("borrowers.id"), nullable=False, index=True)
     branch_id: Mapped[int] = mapped_column(ForeignKey("branches.id"), nullable=False)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), nullable=False)

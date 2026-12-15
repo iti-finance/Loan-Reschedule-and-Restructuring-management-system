@@ -42,17 +42,13 @@ def upsert_loan(db: Session, data: LoanIn, user: User, source: str = "MANUAL",
     """Create or update a loan. Returns (loan, old_snapshot, new_snapshot) for auditing."""
     branch, product = _lookup(db, data)
     if existing is None:
-        dup = db.scalar(select(LoanAccount).where(LoanAccount.loan_account_number == data.loan_account_number))
-        if dup and not dup.is_deleted:
+        dup = db.scalar(select(LoanAccount).where(LoanAccount.loan_account_number == data.loan_account_number,
+                                                  LoanAccount.is_deleted.is_(False)))
+        if dup:
             raise Conflict(f"Loan account {data.loan_account_number} already exists")
-        existing = dup  # a deleted loan number is restored with the new data
     # An inactive branch keeps the loans it has, but gets no new ones (nor loans moved to it).
-    if not branch.is_active and (existing is None or existing.is_deleted or existing.branch_id != branch.id):
+    if not branch.is_active and (existing is None or existing.branch_id != branch.id):
         raise AppError(f"Branch {branch.code} is inactive: no new loans can be booked at it", "BRANCH_INACTIVE", 422)
-    if existing is not None and existing.is_deleted:
-        existing.is_deleted = False
-        existing.schedule_rows.clear()  # the old actual schedule belongs to the deleted record
-        db.flush()
     borrower = db.scalar(select(Borrower).where(Borrower.customer_id == data.customer_id))
     if borrower is None:
         borrower = Borrower(customer_id=data.customer_id, name=data.customer_name, mobile=data.mobile_number)

@@ -273,7 +273,7 @@ export default function LoansPage() {
     if (!window.confirm(
       `Delete loan ${l.loan_account_number} (${l.customer_name})?\n\n` +
         'It will be removed from Loan Accounts, together with its draft simulations. ' +
-        'Uploading or creating the same Loan_No again restores it.',
+        'Uploading or creating the same Loan_No again starts a fresh loan record.',
     )) return;
     setError(null);
     setMsg(null);
@@ -431,7 +431,7 @@ export default function LoansPage() {
           <DialogContent>
             <Typography variant="body2" sx={{ mb: 1 }}>
               Every loan matching the current filters will be removed from Loan Accounts, together with its draft simulations.
-              Loans with proposals in progress are skipped. Uploading or creating the same loan number again restores a loan.
+              Loans with proposals in progress are skipped. Uploading or creating the same loan number again starts a fresh loan record.
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Filters: {filterText()}</Typography>
             <Typography variant="body2" sx={{ mb: 1 }}>Type <b>{phrase}</b> to confirm.</Typography>

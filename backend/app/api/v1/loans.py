@@ -221,7 +221,7 @@ def update_loan(loan_id: int, data: LoanIn, request: Request, db: Session = Depe
 def remove_loan(loan_id: int, request: Request, db: Session = Depends(get_db),
                 user: User = Depends(require_permission("loan:delete"))):
     """Soft delete: the loan leaves every list, but its audit trail and finished proposals are kept.
-    Uploading or creating the same Loan_No again restores it."""
+    Uploading or creating the same Loan_No again creates a fresh loan record."""
     loan = get_loan(db, loan_id, branch_scope(user))
     old = delete_loan(db, loan)
     write_audit(db, "LOAN_DELETED", user, "loan_account", loan.id, old, None, request)

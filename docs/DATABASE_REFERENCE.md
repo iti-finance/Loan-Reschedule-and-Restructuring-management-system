@@ -426,7 +426,7 @@ Loan snapshot as extracted from the LMS (or entered manually). `source`: MANUAL 
 | Column | Type | Null | DB default | Keys |
 |---|---|---|---|---|
 | `id` | bigint | no | auto (sequence) | PK |
-| `loan_account_number` | varchar(40) | no |  | UNIQUE |
+| `loan_account_number` | varchar(40) | no |  | Unique among active loans |
 | `borrower_id` | bigint | no |  | FK → `borrowers.id` |
 | `branch_id` | integer | no |  | FK → `branches.id` |
 | `product_id` | integer | no |  | FK → `products.id` |
@@ -467,7 +467,7 @@ Loan snapshot as extracted from the LMS (or entered manually). `source`: MANUAL 
 | `updated_at` | timestamp with time zone | no | `now()` |  |
 | `is_deleted` | boolean | no | `false` |  |
 
-Indexes: `ix_loan_accounts_borrower_id` (borrower_id); `ix_loan_accounts_current_dpd` (current_dpd); `ix_loan_accounts_is_deleted` (is_deleted); `ix_loan_accounts_loan_account_number` (loan_account_number) unique; `ix_loan_branch_product` (branch_id, product_id).
+Indexes: `ix_loan_accounts_borrower_id` (borrower_id); `ix_loan_accounts_current_dpd` (current_dpd); `ix_loan_accounts_is_deleted` (is_deleted); `ix_loan_accounts_loan_account_number` (loan_account_number) unique where `is_deleted = false`; `ix_loan_branch_product` (branch_id, product_id).
 
 Checks: `ck_loan_dpd_nonneg`: `current_dpd >= 0`; `ck_loan_emi_pos`: `emi_amount > 0::numeric`; `ck_loan_pos_nonneg`: `principal_outstanding >= 0::numeric`; `ck_loan_rate_nonneg`: `interest_rate >= 0::numeric`.
 
