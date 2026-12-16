@@ -32,6 +32,7 @@ for regular, bold in (("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/
 
 NAVY = colors.HexColor("#EF4C38")
 LIGHT = colors.white
+PROPOSAL_COMPANY_NAME = "ITI Finance Limited"
 
 
 def _pdf_date(value: Any) -> str:
@@ -121,12 +122,13 @@ def _table(data: list[list[Any]], widths: Optional[list[float]] = None, header: 
     return t
 
 
-def _header_footer(watermark: Optional[str]):
+def _header_footer(watermark: Optional[str], company_name: Optional[str] = None):
     def draw(canvas, doc):
         canvas.saveState()
         canvas.setFont(_FONT, 7)
         canvas.setFillColor(colors.grey)
-        canvas.drawString(15 * mm, 10 * mm, _t(f"{settings.COMPANY_NAME} | Generated {datetime.now():%d-%m-%y %H:%M}"))
+        name = company_name if company_name is not None else settings.COMPANY_NAME
+        canvas.drawString(15 * mm, 10 * mm, _t(f"{name} | Generated {datetime.now():%d-%m-%y %H:%M}"))
         canvas.drawRightString(doc.pagesize[0] - 15 * mm, 10 * mm, f"Page {doc.page}")
         if watermark:
             canvas.setFont(_FONT_BOLD, 42)
@@ -179,7 +181,7 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
     head: list[Any] = []
     if settings.COMPANY_LOGO_PATH and os.path.exists(settings.COMPANY_LOGO_PATH):
         head.append(Image(settings.COMPANY_LOGO_PATH, width=28 * mm, height=14 * mm, kind="proportional"))
-    head.append(Paragraph(f"<b>{_t(settings.COMPANY_NAME)}</b>", st["h1"]))
+    head.append(Paragraph(f"<b>{PROPOSAL_COMPANY_NAME}</b>", st["h1"]))
     story.append(Table([head], colWidths=[32 * mm, None] if len(head) == 2 else None,
                        style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     story.append(Spacer(1, 4 * mm))
@@ -281,7 +283,8 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
     story.append(PageBreak())
     story.append(Paragraph("Proposed month-wise repayment schedule", st["h2"]))
     story.append(_schedule_table(detail["proposed_schedule"], st, include_cumulative_interest=False))
-    doc.build(story, onFirstPage=_header_footer(watermark), onLaterPages=_header_footer(watermark))
+    doc.build(story, onFirstPage=_header_footer(watermark, PROPOSAL_COMPANY_NAME),
+              onLaterPages=_header_footer(watermark, PROPOSAL_COMPANY_NAME))
     return buf.getvalue()
 
 
