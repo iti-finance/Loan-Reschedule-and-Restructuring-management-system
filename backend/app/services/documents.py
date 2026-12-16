@@ -95,6 +95,7 @@ def _styles():
     base = ParagraphStyle("base", parent=ss["Normal"], fontName=_FONT, fontSize=9, leading=12)
     return {
         "base": base,
+        "cell": ParagraphStyle("cell", parent=base, fontSize=8.5, leading=11, splitLongWords=1),
         "small": ParagraphStyle("small", parent=base, fontSize=7.5, leading=9.5, textColor=colors.HexColor("#444444")),
         "h1": ParagraphStyle("h1", parent=base, fontName=_FONT_BOLD, fontSize=15, leading=19, textColor=NAVY),
         "h2": ParagraphStyle("h2", parent=base, fontName=_FONT_BOLD, fontSize=11, leading=14, textColor=NAVY,
@@ -191,14 +192,17 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
                            st["small"]))
 
     story.append(Paragraph("Borrower and loan details", st["h2"]))
-    story.append(_table([
+    loan_details = [
         ["Borrower name", loan["customer_name"], "Loan account no.", loan["loan_account_number"]],
         ["Customer ID", loan["customer_id"], "Vehicle reg. no.", loan.get("vehicle_registration_number") or "-"],
         ["Branch", loan["branch_name"], "Product", loan["product_name"]],
         ["Principal outstanding", inr(loan["principal_outstanding"]), "Current EMI", inr(loan["emi"])],
         ["Interest rate", f"{Decimal(loan['interest_rate']):.2f}% p.a.", "Pending EMIs", loan["remaining_instalments"]],
         ["Total overdue", inr(e["overdue_total"]), "Data as of", _pdf_date(loan.get("as_of_date"))],
-    ], header=False, widths=[38 * mm, 52 * mm, 38 * mm, 52 * mm]))
+    ]
+    story.append(_table([[Paragraph(html.escape(_t(value)), st["cell"]) for value in row]
+                         for row in loan_details], header=False,
+                        widths=[38 * mm, 52 * mm, 38 * mm, 52 * mm]))
 
     story.append(Paragraph(f"Selected scheme: {_t(detail['scheme_name'])} (version {detail['scheme_version_no']})", st["h2"]))
     stepped = p.get("emi_after_period") is not None
@@ -227,7 +231,8 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
         terms.append(["Dues payable separately", inr(p["overdue_payable_separately"])])
     if Decimal(p.get("processing_fee") or 0) > 0:
         terms.append(["Processing fee", inr(p["processing_fee"])])
-    story.append(_table(terms, header=False, widths=[60 * mm, 60 * mm]))
+    story.append(_table([[Paragraph(html.escape(_t(value)), st["cell"]) for value in row]
+                         for row in terms], header=False, widths=[60 * mm, 60 * mm]))
 
     story.append(Paragraph("Existing vs proposed", st["h2"]))
     rows = [["Particulars", "Existing", "Proposed", "Change", "Impact"]]
