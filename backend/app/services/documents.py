@@ -36,12 +36,12 @@ PROPOSAL_COMPANY_NAME = "ITI Finance Limited"
 
 
 def _pdf_date(value: Any) -> str:
-    """Render ISO dates from loan snapshots as DD-MM-YY."""
+    """Render ISO dates from loan snapshots as DD-MM-YYYY."""
     if isinstance(value, (date, datetime)):
-        return value.strftime("%d-%m-%y")
+        return value.strftime("%d-%m-%Y")
     if isinstance(value, str):
         try:
-            return date.fromisoformat(value).strftime("%d-%m-%y")
+            return date.fromisoformat(value).strftime("%d-%m-%Y")
         except ValueError:
             return value
     return "-" if value is None else str(value)
@@ -52,7 +52,7 @@ _WRITTEN_DATE = re.compile(r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oc
 
 def _pdf_text_dates(value: str) -> str:
     return _WRITTEN_DATE.sub(
-        lambda m: datetime.strptime(m.group(0), "%d %b %Y").strftime("%d-%m-%y"), value
+        lambda m: datetime.strptime(m.group(0), "%d %b %Y").strftime("%d-%m-%Y"), value
     )
 
 
@@ -61,7 +61,7 @@ def _t(s: Any) -> str:
     return s if _RUPEE_OK else s.replace("₹", "Rs. ")
 
 
-_FIGURE = re.compile(r"(₹\s?[\d,]+(?:\.\d+)?|\b\d{2}-\d{2}-\d{2}\b)")
+_FIGURE = re.compile(r"(₹\s?[\d,]+(?:\.\d+)?|\b\d{2}-\d{2}-\d{4}\b)")
 
 
 def explanation_blocks(text: str) -> list[tuple[str, str]]:
@@ -129,7 +129,7 @@ def _header_footer(watermark: Optional[str], company_name: Optional[str] = None)
         canvas.setFont(_FONT, 7)
         canvas.setFillColor(colors.grey)
         name = company_name if company_name is not None else settings.COMPANY_NAME
-        canvas.drawString(15 * mm, 10 * mm, _t(f"{name} | Generated {datetime.now():%d-%m-%y %H:%M}"))
+        canvas.drawString(15 * mm, 10 * mm, _t(f"{name} | Generated {datetime.now():%d-%m-%Y %H:%M}"))
         canvas.drawRightString(doc.pagesize[0] - 15 * mm, 10 * mm, f"Page {doc.page}")
         if watermark:
             canvas.setFont(_FONT_BOLD, 42)
@@ -188,7 +188,7 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
     story.append(Spacer(1, 4 * mm))
     story.append(Paragraph(f"Loan Repayment Proposal - {scheme_label}", st["h1"]))
     story.append(Paragraph(f"Reference: {detail['simulation_ref']} (Revision {detail['revision_no']}) &nbsp;&nbsp; "
-                           f"Date: {datetime.now():%d-%m-%y} &nbsp;&nbsp; Status: {status.replace('_', ' ').title()}",
+                           f"Date: {datetime.now():%d-%m-%Y} &nbsp;&nbsp; Status: {status.replace('_', ' ').title()}",
                            st["small"]))
 
     story.append(Paragraph("Borrower and loan details", st["h2"]))
