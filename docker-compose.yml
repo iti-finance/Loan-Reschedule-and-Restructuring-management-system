@@ -58,7 +58,7 @@ services:
       DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-20}
       DB_POOL_RECYCLE: ${DB_POOL_RECYCLE:-1800}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
-      COMPANY_NAME: ${COMPANY_NAME:-Sample Vehicle Finance Ltd.}
+      COMPANY_NAME: ${COMPANY_NAME:-ITI Finance Limited}
       COMPANY_ADDRESS: ${COMPANY_ADDRESS:-Registered Office}
       COMPANY_LOGO_PATH: ${COMPANY_LOGO_PATH:-}
       # Self-service password reset (off until SMTP_HOST is set)

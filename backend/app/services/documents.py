@@ -3,7 +3,7 @@ import html
 import io
 import os
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Iterable, Optional
 
@@ -30,8 +30,29 @@ for regular, bold in (("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/
         pdfmetrics.registerFontFamily("DejaVu", normal="DejaVu", bold="DejaVu-Bold", italic="DejaVu", boldItalic="DejaVu-Bold")
         _FONT, _FONT_BOLD, _RUPEE_OK = "DejaVu", "DejaVu-Bold", True
 
-NAVY = colors.HexColor("#0B3D6B")
-LIGHT = colors.HexColor("#EEF3F8")
+NAVY = colors.HexColor("#EF4C38")
+LIGHT = colors.white
+
+
+def _pdf_date(value: Any) -> str:
+    """Render ISO dates from loan snapshots as DD-MM-YY."""
+    if isinstance(value, (date, datetime)):
+        return value.strftime("%d-%m-%y")
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value).strftime("%d-%m-%y")
+        except ValueError:
+            return value
+    return "-" if value is None else str(value)
+
+
+_WRITTEN_DATE = re.compile(r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b")
+
+
+def _pdf_text_dates(value: str) -> str:
+    return _WRITTEN_DATE.sub(
+        lambda m: datetime.strptime(m.group(0), "%d %b %Y").strftime("%d-%m-%y"), value
+    )
 
 
 def _t(s: Any) -> str:
@@ -39,7 +60,7 @@ def _t(s: Any) -> str:
     return s if _RUPEE_OK else s.replace("₹", "Rs. ")
 
 
-_FIGURE = re.compile(r"(₹\s?[\d,]+(?:\.\d+)?|\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}\b)")
+_FIGURE = re.compile(r"(₹\s?[\d,]+(?:\.\d+)?|\b\d{2}-\d{2}-\d{2}\b)")
 
 
 def explanation_blocks(text: str) -> list[tuple[str, str]]:
@@ -60,7 +81,7 @@ def explanation_blocks(text: str) -> list[tuple[str, str]]:
 
 def _emphasise(s: str) -> str:
     """Escape for ReportLab markup and bold the amounts and dates."""
-    s = html.escape(s, quote=False)
+    s = html.escape(_pdf_text_dates(s), quote=False)
     return _t(_FIGURE.sub(r"<b>\1</b>", s))
 
 
@@ -83,11 +104,12 @@ def _styles():
 
 def _table(data: list[list[Any]], widths: Optional[list[float]] = None, header: bool = True,
            font_size: float = 8.5) -> Table:
-    t = Table([[_t(c) for c in r] for r in data], colWidths=widths, repeatRows=1 if header else 0)
+    t = Table([[c if isinstance(c, Paragraph) else _t(c) for c in r] for r in data],
+              colWidths=widths, repeatRows=1 if header else 0)
     style = [
         ("FONTNAME", (0, 0), (-1, -1), _FONT),
         ("FONTSIZE", (0, 0), (-1, -1), font_size),
-        ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#B8C4D0")),
+        ("GRID", (0, 0), (-1, -1), 0.3, NAVY),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
     ]
@@ -104,7 +126,7 @@ def _header_footer(watermark: Optional[str]):
         canvas.saveState()
         canvas.setFont(_FONT, 7)
         canvas.setFillColor(colors.grey)
-        canvas.drawString(15 * mm, 10 * mm, _t(f"{settings.COMPANY_NAME} | Generated {datetime.now():%d-%b-%Y %H:%M}"))
+        canvas.drawString(15 * mm, 10 * mm, _t(f"{settings.COMPANY_NAME} | Generated {datetime.now():%d-%m-%y %H:%M}"))
         canvas.drawRightString(doc.pagesize[0] - 15 * mm, 10 * mm, f"Page {doc.page}")
         if watermark:
             canvas.setFont(_FONT_BOLD, 42)
@@ -116,17 +138,26 @@ def _header_footer(watermark: Optional[str]):
     return draw
 
 
-def _schedule_table(rows: list[dict], st) -> Table:
-    data = [["#", "Due date", "Opening", "EMI", "Principal", "Interest", "Closing", "Cum. interest"]]
+def _schedule_table(rows: list[dict], st, include_cumulative_interest: bool = True) -> Table:
+    data = [["#", "Due date", "Opening", "EMI", "Principal", "Interest", "Closing"]]
+    if include_cumulative_interest:
+        data[0].append("Cum. interest")
     for r in rows:
-        data.append([r["instalment_no"], r["due_date"], inr(r["opening_principal"]), inr(r["emi"]),
-                     inr(r["principal_component"]), inr(r["interest_component"]), inr(r["closing_principal"]),
-                     inr(r["cumulative_interest"])])
+        row = [r["instalment_no"], _pdf_date(r["due_date"]), inr(r["opening_principal"]), inr(r["emi"]),
+               inr(r["principal_component"]), inr(r["interest_component"]), inr(r["closing_principal"])]
+        if include_cumulative_interest:
+            row.append(inr(r["cumulative_interest"]))
+        data.append(row)
     tot_p = sum(Decimal(r["principal_component"]) for r in rows)
     tot_i = sum(Decimal(r["interest_component"]) for r in rows)
     tot = sum(Decimal(r["emi"]) for r in rows)
-    data.append(["", "Total", "", inr(tot), inr(tot_p), inr(tot_i), "", ""])
-    t = _table(data, font_size=7.5)
+    total = ["", "Total", "", inr(tot), inr(tot_p), inr(tot_i), ""]
+    if include_cumulative_interest:
+        total.append("")
+    data.append(total)
+    widths = None if include_cumulative_interest else [10 * mm, 23 * mm, 31 * mm, 25 * mm,
+                                                       30 * mm, 28 * mm, 33 * mm]
+    t = _table(data, widths=widths, font_size=7.5 if include_cumulative_interest else 7)
     t.setStyle(TableStyle([("FONTNAME", (0, -1), (-1, -1), _FONT_BOLD), ("ALIGN", (2, 1), (-1, -1), "RIGHT")]))
     return t
 
@@ -148,13 +179,13 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
     head: list[Any] = []
     if settings.COMPANY_LOGO_PATH and os.path.exists(settings.COMPANY_LOGO_PATH):
         head.append(Image(settings.COMPANY_LOGO_PATH, width=28 * mm, height=14 * mm, kind="proportional"))
-    head.append(Paragraph(f"<b>{_t(settings.COMPANY_NAME)}</b><br/>{_t(settings.COMPANY_ADDRESS)}", st["base"]))
+    head.append(Paragraph(f"<b>{_t(settings.COMPANY_NAME)}</b>", st["h1"]))
     story.append(Table([head], colWidths=[32 * mm, None] if len(head) == 2 else None,
                        style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     story.append(Spacer(1, 4 * mm))
     story.append(Paragraph(f"Loan Repayment Proposal - {scheme_label}", st["h1"]))
     story.append(Paragraph(f"Reference: {detail['simulation_ref']} (Revision {detail['revision_no']}) &nbsp;&nbsp; "
-                           f"Date: {datetime.now():%d %b %Y} &nbsp;&nbsp; Status: {status.replace('_', ' ').title()}",
+                           f"Date: {datetime.now():%d-%m-%y} &nbsp;&nbsp; Status: {status.replace('_', ' ').title()}",
                            st["small"]))
 
     story.append(Paragraph("Borrower and loan details", st["h2"]))
@@ -164,7 +195,7 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
         ["Branch", loan["branch_name"], "Product", loan["product_name"]],
         ["Principal outstanding", inr(loan["principal_outstanding"]), "Current EMI", inr(loan["emi"])],
         ["Interest rate", f"{Decimal(loan['interest_rate']):.2f}% p.a.", "Pending EMIs", loan["remaining_instalments"]],
-        ["Total overdue", inr(e["overdue_total"]), "Data as of", loan.get("as_of_date") or "-"],
+        ["Total overdue", inr(e["overdue_total"]), "Data as of", _pdf_date(loan.get("as_of_date"))],
     ], header=False, widths=[38 * mm, 52 * mm, 38 * mm, 52 * mm]))
 
     story.append(Paragraph(f"Selected scheme: {_t(detail['scheme_name'])} (version {detail['scheme_version_no']})", st["h2"]))
@@ -188,7 +219,7 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
              *emi_terms,
              ["Number of instalments", p["remaining_tenure"]],
              ["Interest rate", f"{Decimal(p['interest_rate']):.2f}% p.a."],
-             ["Last EMI date", p["maturity_date"]]]
+             ["Last EMI date", _pdf_date(p["maturity_date"])]]
     if detail["scheme_type"] == "RESTRUCTURING":
         terms.insert(0, ["Overdue added to loan", inr(p["overdue_capitalised"])])
         terms.append(["Dues payable separately", inr(p["overdue_payable_separately"])])
@@ -200,12 +231,13 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
     rows = [["Particulars", "Existing", "Proposed", "Change", "Impact"]]
     for m in comp["metrics"]:
         is_money = m["metric"] not in ("remaining_tenure", "maturity_date", "interest_rate")
-        fmt = (lambda x: inr(x)) if is_money else (lambda x: x)
+        fmt = (lambda x: inr(x)) if is_money else (lambda x: _pdf_date(x) if m["metric"] == "maturity_date" else x)
         impact = {"BENEFIT": "Favourable", "COST": "Additional cost", "NEUTRAL": "-"}[m["direction"]]
-        rows.append([m["label"], fmt(m["existing"]), fmt(m["proposed"]), fmt(m["change"]) if is_money else m["change"], impact])
+        rows.append([Paragraph(html.escape(m["label"]), st["small"]), fmt(m["existing"]),
+                     fmt(m["proposed"]), fmt(m["change"]) if is_money else m["change"], impact])
     t = _table(rows, widths=[55 * mm, 33 * mm, 33 * mm, 30 * mm, 29 * mm])
     for i, m in enumerate(comp["metrics"], start=1):
-        color = {"BENEFIT": colors.HexColor("#1B7F3B"), "COST": colors.HexColor("#C25E00")}.get(m["direction"])
+        color = {"COST": NAVY}.get(m["direction"])
         if color:
             t.setStyle(TableStyle([("TEXTCOLOR", (4, i), (4, i), color)]))
     story.append(t)
@@ -248,7 +280,7 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
 
     story.append(PageBreak())
     story.append(Paragraph("Proposed month-wise repayment schedule", st["h2"]))
-    story.append(_schedule_table(detail["proposed_schedule"], st))
+    story.append(_schedule_table(detail["proposed_schedule"], st, include_cumulative_interest=False))
     doc.build(story, onFirstPage=_header_footer(watermark), onLaterPages=_header_footer(watermark))
     return buf.getvalue()
 

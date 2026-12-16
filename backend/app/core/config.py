@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     BATCH_CHUNK_SIZE: int = 100              # loans simulated (and committed) per step of a background batch
     BATCH_ACTION_LIMIT: int = 500            # proposals saved / submitted per bulk request (the UI repeats calls)
 
-    COMPANY_NAME: str = "Sample Vehicle Finance Ltd."
+    COMPANY_NAME: str = "ITI Finance Limited"
     COMPANY_ADDRESS: str = "Registered Office, City, State - PIN"
     COMPANY_LOGO_PATH: str = ""
 

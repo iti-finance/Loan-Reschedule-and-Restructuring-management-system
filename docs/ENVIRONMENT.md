@@ -39,7 +39,7 @@ Legend: **Secret** = store in the secrets manager; never commit, log or paste in
 | `JWT_SECRET_KEY` | **Secret** | **yes** | none (compose stops) | `<48+ random chars>` | Signs session tokens (HS256). Production refuses fewer than 32 chars. Generate: `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Rotating it signs everyone out |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | | no | `60` | `60` | Idle session lifetime; the SPA refreshes it while the user is active |
 | `CORS_ORIGINS` | | no | `http://localhost` | `https://lrrms.example.internal` | Allowed browser origins: one URL, a comma-separated list, or a JSON array (`["https://a","https://b"]`). Same-origin through Nginx does not need CORS |
-| `COMPANY_NAME` | | no | `Sample Vehicle Finance Ltd.` | `<legal entity name>` | Printed on proposal PDFs |
+| `COMPANY_NAME` | | no | `ITI Finance Limited` | `<legal entity name>` | Printed on proposal PDFs |
 | `COMPANY_ADDRESS` | | no | `Registered Office` | `<registered address>` | Printed on proposal PDFs |
 | `COMPANY_LOGO_PATH` | | no | empty | `/app/branding/logo.png` | Logo on PDFs; put the file in `./branding/` |
 | `FRONTEND_URL` | | yes if SMTP | `http://localhost` | `https://lrrms.example.internal` | Base URL used in emailed reset/invite links |
