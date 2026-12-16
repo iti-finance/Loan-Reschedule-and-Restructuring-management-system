@@ -19,9 +19,9 @@ os.environ["LOGIN_FAILURES_PER_ADDRESS"] = "100000"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.core.database import engine  # noqa: E402
+from app.core.database import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Base  # noqa: E402
+from app.models import Base, User  # noqa: E402
 from scripts.seed import demo_email  # noqa: E402
 from scripts.seed import main as seed  # noqa: E402
 
@@ -32,6 +32,10 @@ PASSWORD = "Lrrms@Demo2026"
 def database():
     Base.metadata.create_all(engine)
     seed(demo_sims=False)
+    # Demo users require a password change in the app; API tests need to exercise their permissions directly.
+    with SessionLocal.begin() as db:
+        for user in db.query(User).all():
+            user.must_change_password = False
     yield
     Base.metadata.drop_all(engine)
 

@@ -173,7 +173,7 @@ export default function SimulationDetailPage() {
   const { id } = useParams();
   const nav = useNavigate();
   const { user, can } = useAuth();
-  const proposalPdf = canDownloadProposal(user, can);   // head office only
+  const proposalPdf = canDownloadProposal(user, can);
   const [d, setD] = useState<SimulationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);

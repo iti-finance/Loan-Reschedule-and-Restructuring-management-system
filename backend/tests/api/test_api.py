@@ -290,10 +290,21 @@ def test_full_workflow(client, maker, checker, approver, admin, new_loan):
         "SUBMIT", "START_REVIEW", "VERIFY", "APPROVE", "COMMUNICATE", "IMPLEMENT"]
     assert client.get(f"{API}/simulations/{sid}/verify", headers=checker).json()["reproducible"] is True
 
-    pdf = client.get(f"{API}/simulations/{sid}/proposal.pdf", headers=maker)   # branch user: not allowed
+    pdf = client.get(f"{API}/simulations/{sid}/proposal.pdf", headers=maker)   # not granted to Maker by default
     assert pdf.status_code == 403
-    pdf = client.get(f"{API}/simulations/{sid}/proposal.pdf", headers=checker)  # head office user
+    pdf = client.get(f"{API}/simulations/{sid}/proposal.pdf", headers=checker)
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    maker_role = next(r for r in client.get(f"{API}/roles", headers=admin).json() if r["code"] == "MAKER")
+    grant = client.patch(f"{API}/roles/{maker_role['id']}", headers=admin,
+                         json={"permissions": maker_role["permissions"] + ["proposal:generate"]})
+    assert grant.status_code == 200, grant.text
+    try:
+        pdf = client.get(f"{API}/simulations/{sid}/proposal.pdf", headers=maker)
+        assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    finally:
+        revoke = client.patch(f"{API}/roles/{maker_role['id']}", headers=admin,
+                              json={"permissions": maker_role["permissions"]})
+        assert revoke.status_code == 200
     xl = client.get(f"{API}/simulations/{sid}/schedules.xlsx", headers=maker)
     assert xl.status_code == 200 and xl.content.startswith(b"PK")
 
@@ -367,6 +378,8 @@ def test_user_with_several_branches(client, admin, new_loan):
     uid = r.json()["id"]
     tok = client.post(f"{API}/auth/login", data={"username": "multibr@example.com", "password": pw}).json()["access_token"]
     me = {"Authorization": f"Bearer {tok}"}
+    assert client.post(f"{API}/auth/change-password", headers=me,
+                       json={"current_password": pw, "new_password": "Lrrms@Demo2026x"}).status_code == 200
 
     at_extra = new_loan(admin, branch_code=extra)
     at_other = new_loan(admin, branch_code=other)
@@ -398,10 +411,13 @@ def test_user_location_head_office_or_branch(client, admin):
     r = client.post(f"{API}/users", headers=admin, json={**base, "role_code": "CHECKER", "branch_id": 1})
     assert r.status_code == 201 and r.json()["branch"]["id"] == 1
     uid = r.json()["id"]
-    # holds proposal:generate, but works at a branch: the proposal PDF is for head office users only
+    # Holds proposal:generate, so the branch user can download the proposal PDF.
     tok = client.post(f"{API}/auth/login", data={"username": base["email"], "password": base["password"]}).json()["access_token"]
-    pdf = client.get(f"{API}/simulations/1/proposal.pdf", headers={"Authorization": f"Bearer {tok}"})
-    assert pdf.status_code == 403 and pdf.json()["error"]["code"] == "HEAD_OFFICE_ONLY"
+    me = {"Authorization": f"Bearer {tok}"}
+    assert client.post(f"{API}/auth/change-password", headers=me,
+                       json={"current_password": base["password"], "new_password": "Lrrms@Demo2026x"}).status_code == 200
+    pdf = client.get(f"{API}/simulations/0/proposal.pdf", headers=me)
+    assert pdf.status_code == 404  # passed permission check; this proposal does not exist
     patch = lambda body: client.patch(f"{API}/users/{uid}", headers=admin, json=body)
     assert patch({"full_name": "Location Test 2"}).json()["branch"]["id"] == 1        # left out: unchanged
     assert patch({"branch_id": None}).json()["branch"] is None                         # moved to head office

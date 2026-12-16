@@ -85,7 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     events.forEach((e) => window.addEventListener(e, markActive, { passive: true }));
     const checkOnReturn = () => {
       if (document.visibilityState === 'visible' && tokenStore.get()) {
-        void api.get('/auth/me').catch(() => { /* the interceptor handles an ended session */ });
+        void api.get<User>('/auth/me').then(({ data }) => setUser(data))
+          .catch(() => { /* the interceptor handles an ended session */ });
       }
     };
     document.addEventListener('visibilitychange', checkOnReturn);

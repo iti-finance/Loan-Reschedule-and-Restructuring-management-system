@@ -35,13 +35,13 @@ PERMISSIONS = {
     "workflow:submit": "Submit / communicate proposals", "workflow:check": "Review proposals (checker)",
     "workflow:approve": "Approve or reject proposals", "workflow:implement": "Record LMS implementation",
     "workflow:override_segregation": "Act as maker, checker and approver on the same proposal",
-    "proposal:generate": "Download borrower proposal PDF (head office users only)", "report:view": "View reports",
+    "proposal:generate": "Download borrower proposal PDF", "report:view": "View reports",
     "report:export": "Export reports", "dashboard:view": "View dashboard", "scheme:manage": "Manage schemes and configuration",
     "user:manage": "Manage users and masters", "audit:view": "View audit logs",
 }
 ROLES = {
     "MAKER": ("Maker", ["loan:read", "loan:write", "loan:upload", "simulation:create", "simulation:bulk", "simulation:read",
-                        "workflow:submit", "report:view", "dashboard:view"]),   # no proposal PDF: head office only
+                        "workflow:submit", "report:view", "dashboard:view"]),
     "CHECKER": ("Checker", ["loan:read", "simulation:read", "workflow:check", "proposal:generate", "report:view",
                             "report:export", "dashboard:view"]),
     "APPROVER": ("Approver", ["loan:read", "simulation:read", "workflow:approve", "workflow:implement",

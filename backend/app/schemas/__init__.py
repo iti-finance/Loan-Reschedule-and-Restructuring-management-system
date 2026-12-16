@@ -64,7 +64,6 @@ class RoleOut(ORM):
 class PermissionOut(ORM):
     code: str
     description: str
-    head_office_only: bool = False   # takes effect only for head office users; not for roles limited to branches
 
 
 class RoleDetailOut(RoleOut):

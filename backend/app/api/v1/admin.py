@@ -496,18 +496,6 @@ def update_user(user_id: int, data: UserUpdate, request: Request, db: Session = 
 SYSTEM_ROLE = "ADMIN"   # always holds every permission; cannot be edited or deleted (prevents lock-out)
 # The maker-checker-approver workflow's own roles: their permissions can be changed, but they cannot be deleted.
 BUILT_IN_ROLES = {"MAKER", "CHECKER", "APPROVER"}
-# Permissions that work for head office users only (users with a home branch are refused), so a role limited
-# to branches cannot hold them.
-HEAD_OFFICE_ONLY = {"proposal:generate"}
-
-
-def _check_head_office_only(restricted: bool, codes: list[str]) -> None:
-    blocked = sorted(HEAD_OFFICE_ONLY & set(codes)) if restricted else []
-    if blocked:
-        raise AppError(f"{', '.join(blocked)} is for head office users only, so a role limited to branches cannot "
-                       "have it", "HEAD_OFFICE_PERMISSION", 422)
-
-
 def _role_out(db: Session, r: Role) -> RoleDetailOut:
     users = db.scalar(select(func.count()).select_from(User).where(User.role_id == r.id, User.is_deleted.is_(False)))
     return RoleDetailOut(id=r.id, code=r.code, name=r.name, description=r.description or "",
@@ -533,7 +521,7 @@ def _get_role(db: Session, role_id: int) -> Role:
 
 @router.get("/permissions", response_model=list[PermissionOut])
 def list_permissions(db: Session = Depends(get_db), _: User = Depends(require_permission("user:manage"))):
-    return [PermissionOut(code=p.code, description=p.description, head_office_only=p.code in HEAD_OFFICE_ONLY)
+    return [PermissionOut(code=p.code, description=p.description)
             for p in db.scalars(select(Permission).order_by(Permission.code)).all()]
 
 
@@ -548,7 +536,6 @@ def create_role(data: RoleCreate, request: Request, db: Session = Depends(get_db
     code = data.code.upper()
     if db.scalar(select(Role).where(Role.code == code)):
         raise Conflict("Role code already exists")
-    _check_head_office_only(data.branch_restricted, data.permissions)
     r = Role(code=code, name=data.name.strip(), description=data.description.strip(),
              branch_restricted=data.branch_restricted, permissions=_permissions(db, data.permissions))
     db.add(r)
@@ -568,9 +555,6 @@ def update_role(role_id: int, data: RoleUpdate, request: Request, db: Session = 
                        "SYSTEM_ROLE", 422)
     if data.permissions is not None and r.id == admin.role_id and "user:manage" not in data.permissions:
         raise AppError("You cannot remove 'user:manage' from your own role", "SELF_LOCKOUT", 422)
-    if data.permissions is not None or data.branch_restricted is not None:
-        _check_head_office_only(r.branch_restricted if data.branch_restricted is None else data.branch_restricted,
-                                [p.code for p in r.permissions] if data.permissions is None else data.permissions)
     old = {"name": r.name, "description": r.description, "branch_restricted": r.branch_restricted,
            "permissions": sorted(p.code for p in r.permissions)}
     if data.name is not None:

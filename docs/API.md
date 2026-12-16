@@ -65,7 +65,7 @@ Every error uses one envelope:
 |---|---|
 | 400 | `APP_ERROR`, `RESET_LINK_INVALID`, `INVITE_LINK_INVALID` |
 | 401 | `INVALID_CREDENTIALS`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `INVALID_USER` |
-| 403 | `FORBIDDEN`, `HEAD_OFFICE_ONLY`, `ACCOUNT_DISABLED` |
+| 403 | `FORBIDDEN`, `ACCOUNT_DISABLED` |
 | 404 | `NOT_FOUND` |
 | 409 | `CONFLICT`, `INVALID_TRANSITION`, `INVALID_STATE`, `INTEGRITY_ERROR` |
 | 413 | `FILE_TOO_LARGE` |
@@ -98,7 +98,7 @@ Every response carries `X-Request-ID`. Send your own `X-Request-ID` header to co
 | GET | /users/bulk-template.xlsx | user:manage | Excel template for bulk user creation (with Roles, Branches and How-to-fill sheets) |
 | POST | /users/bulk-upload | user:manage | Multipart `file` (xlsx/csv, up to 500 rows) and `delivery` = invite \| password. Creates each valid row; returns `created` (with a one-off `temporary_password` per user when delivery=password) and `skipped` rows with the reason |
 | PATCH | /users/{id} | user:manage | Update role, branch, additional branches (left out = unchanged; moving to head office clears them), active flag; reset password |
-| GET | /permissions | user:manage | All permission codes with descriptions; `head_office_only` marks those that work for head office users only (proposal:generate). A branch-restricted role cannot hold them (422 HEAD_OFFICE_PERMISSION on create / edit) |
+| GET | /permissions | user:manage | All permission codes with descriptions. The admin can grant `proposal:generate` to branch-restricted roles such as Maker. |
 | GET/POST | /roles | user:manage | List roles (permissions, user count, branch restriction) / create a role |
 | PATCH/DELETE | /roles/{id} | user:manage | Edit name, description, branch restriction, permissions / delete an unassigned role. ADMIN always holds every permission and cannot be changed or deleted |
 | GET | /system-config ; PUT /system-config/{key} | scheme:manage | Key/value configuration |
@@ -132,7 +132,7 @@ Every response carries `X-Request-ID`. Send your own `X-Request-ID` header to co
 | PUT | /simulations/{id}/explanation | simulation:create (maker) | Edit borrower text (DRAFT only) |
 | POST | /simulations/{id}/revise | simulation:create | Controlled revision (new simulation) |
 | POST | /simulations/{id}/workflow | per action | `{action, remarks, implementation_reference}` |
-| GET | /simulations/{id}/proposal.pdf | proposal:generate | Borrower proposal (DRAFT watermark until approved). Head office users only (no home branch); branch users get 403 HEAD_OFFICE_ONLY |
+| GET | /simulations/{id}/proposal.pdf | proposal:generate | Borrower proposal (DRAFT watermark until approved). Branch-restricted users can download proposals within their branch scope. |
 | GET | /simulations/{id}/schedules.xlsx \| .pdf | simulation:read | Existing and proposed schedules |
 | GET | /dashboard?filters | dashboard:view | KPIs (with the previous period of equal length when `date_from` is set), workflow pipeline, action centre, DPD / branch / state / product breakdowns, monthly trend, 12-month KPI sparklines, borrower-impact points (latest 500), and `my_work`: the caller's own queues by permission (returned / drafts / to communicate, checker queue, approval queue), each with the list parameters that show exactly what it counts and `overdue`, how many have waited in that queue over 7 days (timed from submission, approval, communication or the last action as fits the queue; null for drafts). Takes the same filters as reports; the action centre and `my_work` ignore them where noted (action centre: dates; my_work: all) |
 | GET | /reports | report:view | Report catalogue |

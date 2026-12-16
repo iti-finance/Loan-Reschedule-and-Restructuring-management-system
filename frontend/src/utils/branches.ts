@@ -10,9 +10,9 @@ export function userBranches(user?: User | null): Branch[] {
 /** Head office user = no home branch. */
 export const isHeadOffice = (user?: User | null) => Boolean(user) && !user!.branch;
 
-/** The borrower proposal PDF is issued by head office only (the server refuses branch users too). */
+/** Download permission is set by the administrator on the user's role. */
 export const canDownloadProposal = (user: User | null | undefined, can: (p: string) => boolean) =>
-  can('proposal:generate') && isHeadOffice(user);
+  Boolean(user) && can('proposal:generate');
 
 /** A branch in a list: "Ahmednagar", or "Kharadi (PUNE-KH)" when its code is not just its name. */
 export function branchLabel(b: { name: string; code?: string | null }): string {

@@ -45,17 +45,10 @@ function RoleDialog({ role, template, permissions, onClose, onSaved }: {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Head-office-only permissions (e.g. the proposal PDF) cannot be given to a role limited to branches.
-  const hoOnly = new Set(permissions.filter((p) => p.head_office_only).map((p) => p.code));
-  const blocked = (c: string) => branchRestricted && hoOnly.has(c);
   const toggle = (codes: string[], on: boolean) => {
     const next = new Set(selected);
-    codes.filter((c) => !blocked(c)).forEach((c) => (on ? next.add(c) : next.delete(c)));
+    codes.forEach((c) => (on ? next.add(c) : next.delete(c)));
     setSelected(next);
-  };
-  const restrict = (on: boolean) => {
-    setBranchRestricted(on);
-    if (on) setSelected(new Set([...selected].filter((c) => !hoOnly.has(c))));
   };
 
   const save = async () => {
@@ -65,9 +58,9 @@ function RoleDialog({ role, template, permissions, onClose, onSaved }: {
       if (role) {
         await api.patch(`/roles/${role.id}`, locked
           ? { name, description }
-          : { name, description, branch_restricted: branchRestricted, permissions: [...selected].filter((c) => !blocked(c)) });
+          : { name, description, branch_restricted: branchRestricted, permissions: [...selected] });
       } else {
-        await api.post('/roles', { code, name, description, branch_restricted: branchRestricted, permissions: [...selected].filter((c) => !blocked(c)) });
+        await api.post('/roles', { code, name, description, branch_restricted: branchRestricted, permissions: [...selected] });
       }
       onSaved();
     } catch (e) {
@@ -91,7 +84,7 @@ function RoleDialog({ role, template, permissions, onClose, onSaved }: {
   // built-in workflow roles and roles still assigned to users cannot be deleted (the server refuses both)
   const deleteBlock = role?.built_in ? `${role.name} is a built-in workflow role: it cannot be deleted`
     : role?.user_count ? `Assigned to ${role.user_count} user${role.user_count === 1 ? '' : 's'}: move them to another role first` : '';
-  const available = permissions.map((p) => p.code).filter((c) => !blocked(c));
+  const available = permissions.map((p) => p.code);
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="md">
@@ -119,10 +112,9 @@ function RoleDialog({ role, template, permissions, onClose, onSaved }: {
           <TextField label="Description" value={description} onChange={(e) => setDescription(e.target.value)}
             placeholder="One line on what this role does" />
           <FormControlLabel disabled={locked}
-            control={<Switch checked={branchRestricted} onChange={(e) => restrict(e.target.checked)} />}
+            control={<Switch checked={branchRestricted} onChange={(e) => setBranchRestricted(e.target.checked)} />}
             label={<Typography variant="body2"><b>Data scope: own branches only.</b> Users see and work on the loans, proposals and reports
-              of their home and additional branches. <i>Head office only</i> permissions are then not available.
-              Off = all branches (head office).</Typography>} />
+              of their home and additional branches. Off = all branches (head office).</Typography>} />
           <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1 }}>
             <Typography variant="subtitle2">Permissions ({locked ? permissions.length : selected.size} of {permissions.length})</Typography>
             {!locked && <>
@@ -132,7 +124,7 @@ function RoleDialog({ role, template, permissions, onClose, onSaved }: {
           </Stack>
           <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { md: '1fr 1fr' } }}>
             {groupPermissions(permissions).map(([key, perms]) => {
-              const codes = perms.map((p) => p.code).filter((c) => !blocked(c));
+              const codes = perms.map((p) => p.code);
               const count = locked ? codes.length : codes.filter((c) => selected.has(c)).length;
               return (
                 <Paper key={key} variant="outlined" sx={{ p: 1.5 }}>
@@ -142,12 +134,10 @@ function RoleDialog({ role, template, permissions, onClose, onSaved }: {
                     label={<Typography fontWeight={600}>{AREAS[key] || key}</Typography>} />
                   <Stack sx={{ pl: 3 }}>
                     {perms.map((p) => (
-                      <FormControlLabel key={p.code} disabled={locked || blocked(p.code)}
-                        control={<Checkbox size="small" checked={locked || (!blocked(p.code) && selected.has(p.code))} onChange={(e) => toggle([p.code], e.target.checked)} />}
+                      <FormControlLabel key={p.code} disabled={locked}
+                        control={<Checkbox size="small" checked={locked || selected.has(p.code)} onChange={(e) => toggle([p.code], e.target.checked)} />}
                         label={<Typography variant="body2">{p.description}{' '}
                           <Typography component="span" sx={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 11, color: 'text.disabled' }}>{p.code}</Typography>
-                          {p.head_office_only && <Chip size="small" variant="outlined" label="Head office only" sx={{ ml: 0.75, height: 20, fontSize: 11 }} />}
-                          {blocked(p.code) && <Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block' }}>Not available: this role is limited to branches</Typography>}
                         </Typography>} />
                     ))}
                   </Stack>
@@ -185,7 +175,6 @@ export default function RolesPanel({ roles, permissions, onChanged }: {
         <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
           A role is a set of permissions. Changes apply to every user in the role at their next action.
           Workflow rules still apply to every role: the maker of a proposal can never check or approve it.
-          Permissions marked <b>Head office only</b> (such as downloading the proposal PDF) work only for users without a home branch.
         </Typography>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setEditing(null)}>New role</Button>
       </Box>

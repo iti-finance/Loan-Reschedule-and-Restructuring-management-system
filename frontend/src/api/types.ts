@@ -9,8 +9,6 @@ export interface RoleDetail extends Role {
 }
 export interface Permission {
   code: string; description: string;
-  /** Works for head office users only; a role limited to branches cannot have it. */
-  head_office_only?: boolean;
 }
 export interface Branch {
   id: number; code: string; name: string; state: string;

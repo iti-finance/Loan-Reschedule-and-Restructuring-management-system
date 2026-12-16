@@ -381,9 +381,7 @@ def _person(u: Optional[User]) -> Optional[dict]:
 @router.get("/{sim_id}/proposal.pdf")
 def proposal_pdf(sim_id: int, request: Request, db: Session = Depends(get_db),
                  user: User = Depends(require_permission("proposal:generate"))):
-    """Borrower proposal PDF. Issued by head office only: branch users (with a home branch) cannot download it."""
-    if user.branch_id is not None:
-        raise AppError("The proposal PDF can be downloaded by head office users only", "HEAD_OFFICE_ONLY", 403)
+    """Borrower proposal PDF for users granted proposal:generate, within their branch scope."""
     sim = svc.get_simulation(db, sim_id, branch_scope(user))
     detail = svc.simulation_detail(db, sim)
     wf = sim.workflow

@@ -3563,7 +3563,7 @@
           "simulations"
         ],
         "summary": "List Sims",
-        "description": "Dates select by creation day, as on the dashboard; ``attention`` is one of the dashboard's action-centre keys.\n\n``loan_number``: part of the loan account number, ignoring case (e.g. \"433948\" or \"lvgon17525\").\n\n``actionable`` (APPROVE, COMMUNICATE or IMPLEMENT): instead of a page, the ids of every proposal matching the\nfilters that the bulk action could take (newest first, at most BATCH_ACTION_LIMIT), for \"select all\".\n``approvable_ids`` is the same as ``actionable=APPROVE``.",
+        "description": "Dates select by creation day, as on the dashboard; ``attention`` is one of the dashboard's action-centre keys.\n\n``loan_number``: part of the loan account number, ignoring case (e.g. \"433948\" or \"lvgon17525\").\n``search``: part of the loan account number, the borrower's name or the proposal reference, ignoring case.\n\nEach item carries ``superseded_by``: the reference of an approved later revision that replaces it, or null.\n\n``actionable`` (APPROVE, COMMUNICATE or IMPLEMENT): instead of a page, the ids of every proposal matching the\nfilters that the bulk action could take (newest first, at most BATCH_ACTION_LIMIT), for \"select all\".\n``approvable_ids`` is the same as ``actionable=APPROVE``.",
         "operationId": "list_sims_api_v1_simulations_get",
         "security": [
           {
@@ -3849,6 +3849,23 @@
                 }
               ],
               "title": "Loan Number"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
             }
           }
         ],
@@ -4362,7 +4379,7 @@
           "simulations"
         ],
         "summary": "Proposal Pdf",
-        "description": "Borrower proposal PDF. Issued by head office only: branch users (with a home branch) cannot download it.",
+        "description": "Borrower proposal PDF for users granted proposal:generate, within their branch scope.",
         "operationId": "proposal_pdf_api_v1_simulations__sim_id__proposal_pdf_get",
         "security": [
           {
@@ -9963,11 +9980,6 @@
           "description": {
             "type": "string",
             "title": "Description"
-          },
-          "head_office_only": {
-            "type": "boolean",
-            "title": "Head Office Only",
-            "default": false
           }
         },
         "type": "object",

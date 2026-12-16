@@ -31,7 +31,7 @@ Role-based: each role holds a set of permissions, checked on every endpoint (`re
 | `workflow:check` | | ✓ | | ✓ |
 | `workflow:approve`, `workflow:implement` | | | ✓ | ✓ |
 | `workflow:override_segregation` | | | | ✓ |
-| `proposal:generate` (head office users only) | | ✓ | ✓ | ✓ |
+| `proposal:generate` (admin can grant to Maker) | | ✓ | ✓ | ✓ |
 | `report:view`, `dashboard:view` | ✓ | ✓ | ✓ | ✓ |
 | `report:export` | | ✓ | ✓ | ✓ |
 | `scheme:manage`, `user:manage`, `audit:view` | | | | ✓ |

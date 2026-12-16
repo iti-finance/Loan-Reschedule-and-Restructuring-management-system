@@ -15,21 +15,34 @@ def test_admin_role_has_every_permission(client, admin):
     assert _role(client, admin, "MAKER")["branch_restricted"] is True
 
 
-def test_proposal_pdf_is_head_office_only(client, admin):
-    """proposal:generate is flagged head office only and cannot be given to a role limited to branches."""
+def test_admin_can_toggle_proposal_pdf_for_maker(client, admin, maker):
+    """A branch-restricted Maker can use the PDF endpoint only while the admin grants its permission."""
     perms = {p["code"]: p for p in client.get(f"{API}/permissions", headers=admin).json()}
-    assert perms["proposal:generate"]["head_office_only"] and not perms["loan:read"]["head_office_only"]
-    assert "proposal:generate" not in _role(client, admin, "MAKER")["permissions"]
+    assert perms["proposal:generate"]["description"] == "Download borrower proposal PDF"
+    assert "head_office_only" not in perms["proposal:generate"]
+    role = _role(client, admin, "MAKER")
+    assert role["branch_restricted"] and "proposal:generate" not in role["permissions"]
+    url = f"{API}/simulations/0/proposal.pdf"
+    assert client.get(url, headers=maker).status_code == 403
+    granted = client.patch(f"{API}/roles/{role['id']}", headers=admin,
+                           json={"permissions": role["permissions"] + ["proposal:generate"]})
+    assert granted.status_code == 200, granted.text
+    try:
+        assert "proposal:generate" in granted.json()["permissions"]
+        assert client.get(url, headers=maker).status_code == 404  # authorised; proposal does not exist
+    finally:
+        revoked = client.patch(f"{API}/roles/{role['id']}", headers=admin,
+                               json={"permissions": role["permissions"]})
+        assert revoked.status_code == 200
+    assert client.get(url, headers=maker).status_code == 403
+
+
+def test_branch_role_can_hold_proposal_pdf_permission(client, admin):
     r = client.post(f"{API}/roles", headers=admin, json={"code": "HO_TEST", "name": "Branch PDF", "branch_restricted": True,
                                                          "permissions": ["loan:read", "proposal:generate"]})
-    assert r.status_code == 422 and r.json()["error"]["code"] == "HEAD_OFFICE_PERMISSION"
-    r = client.post(f"{API}/roles", headers=admin, json={"code": "HO_TEST", "name": "HO PDF",
-                                                         "permissions": ["loan:read", "proposal:generate"]})
-    assert r.status_code == 201
+    assert r.status_code == 201, r.text
     rid = r.json()["id"]
-    bad = client.patch(f"{API}/roles/{rid}", headers=admin, json={"branch_restricted": True})   # would keep the PDF
-    assert bad.json()["error"]["code"] == "HEAD_OFFICE_PERMISSION"
-    ok = client.patch(f"{API}/roles/{rid}", headers=admin, json={"branch_restricted": True, "permissions": ["loan:read"]})
+    ok = client.patch(f"{API}/roles/{rid}", headers=admin, json={"permissions": ["loan:read"]})
     assert ok.status_code == 200
     assert client.patch(f"{API}/roles/{rid}", headers=admin, json={"name": "Renamed"}).status_code == 200
     assert client.delete(f"{API}/roles/{rid}", headers=admin).status_code == 204
