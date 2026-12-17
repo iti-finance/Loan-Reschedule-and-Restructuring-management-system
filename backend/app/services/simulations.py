@@ -288,12 +288,15 @@ def simulation_summary(sim: Simulation) -> dict[str, Any]:
 def simulation_detail(db: Session, sim: Simulation) -> dict[str, Any]:
     res = {r.scenario: r for r in sim.results}
     wf = sim.workflow
+    loan_snapshot = dict(sim.input_snapshot.get("loan") or {})
+    # Older saved proposals lack this display/numbering field; use the linked loan as a fallback.
+    loan_snapshot.setdefault("original_tenure", sim.loan.original_tenure)
     return {
         **simulation_summary(sim),
         "engine_version": sim.engine_version,
         "scheme_version_id": sim.scheme_version_id,
         "scheme_config": sim.scheme_version.config,
-        "loan_snapshot": sim.input_snapshot.get("loan"),
+        "loan_snapshot": loan_snapshot,
         "params": sim.input_snapshot.get("params"),
         "comparison": sim.input_snapshot.get("comparison"),
         "benefit": sim.input_snapshot.get("benefit"),

@@ -262,6 +262,7 @@ def loan_snapshot(loan: LoanAccount) -> dict:
         "principal_outstanding": str(st.principal_outstanding),
         "interest_rate": str(st.interest_rate),
         "emi": str(st.emi),
+        "original_tenure": loan.original_tenure,
         "next_due_date": st.next_due_date.isoformat(),
         "remaining_instalments": st.remaining_instalments,
         "frequency": st.frequency.value,

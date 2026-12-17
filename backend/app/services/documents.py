@@ -165,6 +165,18 @@ def _schedule_table(rows: list[dict], st, include_cumulative_interest: bool = Tr
     return t
 
 
+def _continued_instalment_numbers(rows: list[dict], loan: dict[str, Any]) -> list[dict]:
+    """Use the uploaded continuation, or infer it when future rows are numbered from 1."""
+    if not rows:
+        return rows
+    next_no = max(1, int(loan["original_tenure"]) - int(loan["remaining_instalments"]) + 1)
+    actual = loan.get("actual_schedule") or []
+    first_actual = min(int(row["instalment_no"]) for row in actual) if actual else 1
+    first_no = first_actual if first_actual > 1 else next_no
+    offset = max(0, first_no - int(rows[0]["instalment_no"]))
+    return [{**row, "instalment_no": int(row["instalment_no"]) + offset} for row in rows] if offset else rows
+
+
 def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_by: Optional[dict[str, str]]) -> bytes:
     st = _styles()
     buf = io.BytesIO()
@@ -182,7 +194,7 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
     head: list[Any] = []
     if settings.COMPANY_LOGO_PATH and os.path.exists(settings.COMPANY_LOGO_PATH):
         head.append(Image(settings.COMPANY_LOGO_PATH, width=28 * mm, height=14 * mm, kind="proportional"))
-    head.append(Paragraph(f"<b>{PROPOSAL_COMPANY_NAME}</b>", st["h1"]))
+    head.append(Paragraph("<b>Annex D</b>", st["h1"]))
     story.append(Table([head], colWidths=[32 * mm, None] if len(head) == 2 else None,
                        style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     story.append(Spacer(1, 4 * mm))
@@ -194,7 +206,8 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
     story.append(Paragraph("Borrower and loan details", st["h2"]))
     loan_details = [
         ["Borrower name", loan["customer_name"], "Loan account no.", loan["loan_account_number"]],
-        ["Customer ID", loan["customer_id"], "Vehicle reg. no.", loan.get("vehicle_registration_number") or "-"],
+        ["Original tenure (months)", loan["original_tenure"],
+         "Vehicle reg. no.", loan.get("vehicle_registration_number") or "-"],
         ["Branch", loan["branch_name"], "Product", loan["product_name"]],
         ["Principal outstanding", inr(loan["principal_outstanding"]), "Current EMI", inr(loan["emi"])],
         ["Interest rate", f"{Decimal(loan['interest_rate']):.2f}% p.a.", "Pending EMIs", loan["remaining_instalments"]],
@@ -223,7 +236,7 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
         emi_terms = [["Proposed EMI", inr(p["emi"])]]
     terms = [["Proposed principal", inr(p["principal_outstanding"])],
              *emi_terms,
-             ["Number of instalments", p["remaining_tenure"]],
+             ["Number of remaining instalments", p["remaining_tenure"]],
              ["Interest rate", f"{Decimal(p['interest_rate']):.2f}% p.a."],
              ["Last EMI date", _pdf_date(p["maturity_date"])]]
     if detail["scheme_type"] == "RESTRUCTURING":
@@ -287,7 +300,8 @@ def proposal_pdf(detail: dict[str, Any], prepared_by: dict[str, str], approved_b
 
     story.append(PageBreak())
     story.append(Paragraph("Proposed month-wise repayment schedule", st["h2"]))
-    story.append(_schedule_table(detail["proposed_schedule"], st, include_cumulative_interest=False))
+    story.append(_schedule_table(_continued_instalment_numbers(detail["proposed_schedule"], loan), st,
+                                 include_cumulative_interest=False))
     doc.build(story, onFirstPage=_header_footer(watermark, PROPOSAL_COMPANY_NAME),
               onLaterPages=_header_footer(watermark, PROPOSAL_COMPANY_NAME))
     return buf.getvalue()
