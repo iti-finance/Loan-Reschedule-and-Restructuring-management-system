@@ -138,6 +138,7 @@ Alembic, in `backend/alembic/versions/`. The URL comes from `DATABASE_URL` (via 
 | 0021_role_descriptions | Fills empty role descriptions (data) |
 | 0022_security_query_indexes | Indexes for authentication and audit lookups |
 | 0023_loan_nach_flag | Renames `loan_accounts.ptc_flag` to `nach_flag` and carries saved bulk selection criteria forward |
+| 0027_nach_end_date | Adds optional `loan_accounts.nach_end_date` for the NACH mandate end date |
 | 0024_active_login_session | Adds the active session ID and expiry to `users` |
 | 0025_fresh_loan_after_delete | Restricts loan number uniqueness to active loans so a deleted number can start a fresh record |
 

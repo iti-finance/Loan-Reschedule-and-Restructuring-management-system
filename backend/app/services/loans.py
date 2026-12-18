@@ -72,6 +72,8 @@ def upsert_loan(db: Session, data: LoanIn, user: User, source: str = "MANUAL",
         setattr(loan, f, getattr(data, f))
     if "nach_flag" in data.model_fields_set:
         loan.nach_flag = data.nach_flag
+    if "nach_end_date" in data.model_fields_set:
+        loan.nach_end_date = data.nach_end_date
     loan.emi_amount = data.emi_amount
     loan.source = source
     loan.upload_id = upload_id

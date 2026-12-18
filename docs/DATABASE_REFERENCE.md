@@ -460,6 +460,7 @@ Loan snapshot as extracted from the LMS (or entered manually). `source`: MANUAL 
 | `npa_flag` | varchar(10) | yes |  |  |
 | `npa_sub_class` | varchar(30) | yes |  |  |
 | `nach_flag` | varchar(10) | yes |  |  |
+| `nach_end_date` | date | yes |  |  |
 | `source` | varchar(15) | no |  |  |
 | `upload_id` | bigint | yes |  | FK → `bulk_upload_history.id` |
 | `created_by` | integer | yes |  | FK → `users.id` |

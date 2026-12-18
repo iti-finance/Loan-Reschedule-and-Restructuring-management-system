@@ -50,6 +50,7 @@ export interface Loan {
   emis_balance?: number | null; npa_flag?: string | null; npa_sub_class?: string | null;
   /** NACH mandate status: Y | N */
   nach_flag?: string | null;
+  nach_end_date?: string | null;
   source: string; overdue_components: { component_code: string; amount: Money }[]; total_overdue: Money;
   has_actual_schedule: boolean; updated_at: string;
   /** Data issues flagged by the server, e.g. no future EMIs (cannot be rescheduled). */

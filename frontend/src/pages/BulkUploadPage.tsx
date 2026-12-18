@@ -51,7 +51,7 @@ const KINDS: Record<Kind, {
     optional: [
       'Customer_Id', 'Spoke_Branch', 'State', 'Vehicle_No', 'Contact_Number', 'Old_New', 'Manufacturer', 'Loan_Status',
       'Closure_Date', 'Due_Day', 'Emi_Balance_Outstanding_No_Of_Emi', 'Last_Payment_Received_Date', 'Npa_Flag',
-      'Npa Sub Classification', 'NACH', 'Penal_Interest', 'Bounce_Charges', 'Other_Charges',
+      'Npa Sub Classification', 'NACH', 'NACH end date', 'Penal_Interest', 'Bounce_Charges', 'Other_Charges',
     ],
     help: <>
       Step 1 validates every row (mandatory columns, formats, duplicates). Step 2 imports only valid rows.

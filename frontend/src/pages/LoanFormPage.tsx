@@ -78,6 +78,7 @@ export default function LoanFormPage() {
           ...Object.fromEntries(LMS_TEXT.map(([k]) => [k, (l[k] as string | null | undefined) || ''])),
           ...Object.fromEntries(LMS_NUM.map(([k]) => [k, l[k] == null ? '' : String(l[k])])),
           closure_date: l.closure_date || '',
+          nach_end_date: l.nach_end_date || '',
           ...Object.fromEntries(OVERDUE.map(([k, , code]) => [k, od[code] || '0'])),
         });
       }).catch((e) => setError(errorMessage(e)));
@@ -101,6 +102,7 @@ export default function LoanFormPage() {
       ...Object.fromEntries(LMS_TEXT.map(([k]) => [k, opt(f[k] || '')])),
       ...Object.fromEntries(LMS_NUM.map(([k]) => [k, opt(f[k] || '') === null ? null : Number(f[k])])),
       closure_date: opt(f.closure_date || ''),
+      nach_end_date: opt(f.nach_end_date || ''),
     };
     try {
       const { data } = id ? await api.put<Loan>(`/loans/${id}`, body) : await api.post<Loan>('/loans', body);
@@ -184,6 +186,7 @@ export default function LoanFormPage() {
                 </TextField>
               )} />
             ) : <Box key={k}>{T(k, l)}</Box>))}
+            {T('nach_end_date', 'NACH end date', {}, 'date')}
             {LMS_NUM.map(([k, l, rules]) => <Box key={k}>{T(k, l, rules)}</Box>)}
             {T('closure_date', 'Closure date', {}, 'date')}
           </GridBox>

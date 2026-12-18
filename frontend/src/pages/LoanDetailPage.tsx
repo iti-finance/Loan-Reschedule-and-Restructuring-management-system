@@ -436,6 +436,7 @@ export default function LoanDetailPage() {
           <Field label="NPA sub class" value={loan.npa_sub_class || '-'} help={asset.help} />
           <Field label="NACH" value={loan.nach_flag === 'Y' ? 'Yes' : loan.nach_flag === 'N' ? 'No' : loan.nach_flag}
             help="Whether the loan has a NACH mandate." />
+          <Field label="NACH end date" value={loan.nach_end_date ? fmtDate(loan.nach_end_date) : '-'} />
         </GridBox>
       </Paper>
 

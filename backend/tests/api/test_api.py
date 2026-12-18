@@ -1,9 +1,38 @@
 """End-to-end API tests: auth, RBAC, loans, uploads, simulation, workflow, documents, reports."""
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
 API = "/api/v1"
+
+
+def test_nach_end_date_upload_and_template(client, maker):
+    import io
+    from openpyxl import load_workbook
+
+    template = client.get(f"{API}/uploads/templates/loans", headers=maker)
+    assert template.status_code == 200, template.text
+    headers = [c.value for c in load_workbook(io.BytesIO(template.content)).active[1]]
+    assert headers.index("NACH end date") == headers.index("NACH") + 1
+
+    sample = Path(__file__).resolve().parents[3] / "sample_data/sample_loans_upload.csv"
+    content = sample.read_bytes().replace(b"VFL2500101", b"NACHDATE01")
+    r = client.post(f"{API}/uploads/loans", files={"file": ("loans.csv", content, "text/csv")}, headers=maker)
+    assert r.status_code == 200, r.text
+    assert r.json()["valid_rows"] == 1, r.json()["rows"]
+    r = client.post(f"{API}/uploads/{r.json()['id']}/process", headers=maker)
+    assert r.status_code == 200, r.text
+    loan = client.get(f"{API}/loans/{_loan_id(client, maker, 'NACHDATE01')}", headers=maker).json()
+    assert loan["nach_end_date"] == "2028-07-05"
+
+    exported = client.get(f"{API}/loans/export", params={"search": "NACHDATE01"}, headers=maker)
+    assert exported.status_code == 200, exported.text
+    ws = load_workbook(io.BytesIO(exported.content)).active
+    columns = [cell.value for cell in ws[1]]
+    values = dict(zip(columns, next(ws.iter_rows(min_row=2, values_only=True))))
+    assert columns.index("NACH end date") == columns.index("NACH") + 1
+    assert values["NACH end date"].date().isoformat() == "2028-07-05"
 
 
 def _loan_id(client, headers, lan="VFL2400001"):
@@ -157,6 +186,7 @@ def test_bulk_upload_rowwise_validation(client, maker):
     assert loan["disbursement_date"] == "2025-06-01" and loan["emi_frequency"] == "MONTHLY"
     assert loan["last_payment_date"] == "2026-11-05"
     assert loan["nach_flag"] == "Y"  # "Yes" in the file is stored as Y
+    assert loan["nach_end_date"] is None  # older uploads can omit the optional column
     assert loan["emis_paid"] == 16.65 and loan["emis_balance"] == 7.35  # partial EMI counts are accepted
     branches = client.get(f"{API}/masters/branches", headers=maker).json()
     assert not any("NOWHERE" in b["code"] for b in branches)
@@ -177,6 +207,7 @@ def test_bulk_upload_rowwise_validation(client, maker):
     assert rows["UPL0001"]["Total POS"] == 22000 and rows["UPL0001"]["Emi_Received_During_The_Period_No_Of_Emi"] == 16.65
     assert "cannot be rescheduled or restructured" in rows["UPL0006"]["Flags"] and rows["UPL0001"]["Flags"] is None
     assert head.index("NACH") == head.index("Npa Sub Classification") + 1 and rows["UPL0001"]["NACH"] == "Yes"
+    assert head.index("NACH end date") == head.index("NACH") + 1
     r = client.get(f"{API}/loans/export", params={"flagged": True}, headers=maker)
     assert [row[0] for row in load_workbook(io.BytesIO(r.content)).active.iter_rows(min_row=2, values_only=True)] == ["UPL0006"]
     # deleting one upload record keeps the imported loans and the other records

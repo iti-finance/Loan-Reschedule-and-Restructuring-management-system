@@ -137,7 +137,7 @@ EXPORT_HEADERS = [
     "Old_New", "Manufacturer", "Loan_Status", "Closure_Date", "Original_Loan_Amount", "First_Disbursement_Date",
     "Emi_Start_Date", "Emi_End_Date", "Due_Day", "Emi_Receivable_Due_During_Period_No_Of_Emi",
     "Emi_Received_During_The_Period_No_Of_Emi", "Emi_Balance_Outstanding_No_Of_Emi", "Last_Payment_Received_Date",
-    "Current_Interest_Rate", "Original_Loan_Tenure", "Loan_Product", "Npa_Flag", "Npa Sub Classification", "NACH",
+    "Current_Interest_Rate", "Original_Loan_Tenure", "Loan_Product", "Npa_Flag", "Npa Sub Classification", "NACH", "NACH end date",
     "Original_Emi_Amount", "Loan_Balance", "O_S_Principal", "O_S_Interest", "Loan_Dpd", "Total POS",
     "Penal_Interest", "Bounce_Charges", "Other_Charges", "Data_As_Of_Date", "Schedule", "Flags",
     "Restructure_Status", "Restructured_On", "Restructure_Ref", "Proposal_In_Progress",
@@ -147,7 +147,7 @@ EXPORT_MONEY = [EXPORT_HEADERS.index(h) for h in (
     "Penal_Interest", "Bounce_Charges", "Other_Charges")]
 EXPORT_DATES = [EXPORT_HEADERS.index(h) for h in (
     "Closure_Date", "First_Disbursement_Date", "Emi_Start_Date", "Emi_End_Date", "Last_Payment_Received_Date",
-    "Data_As_Of_Date", "Restructured_On")]
+    "NACH end date", "Data_As_Of_Date", "Restructured_On")]
 
 
 def _export_row(x: LoanOut) -> list:
@@ -158,7 +158,7 @@ def _export_row(x: LoanOut) -> list:
         x.loan_status, x.closure_date, x.original_loan_amount, x.disbursement_date, x.first_emi_date,
         x.maturity_date, x.due_day, x.emis_due, x.emis_paid, x.emis_balance, x.last_payment_date,
         x.interest_rate, x.original_tenure, x.product.name, x.npa_flag, x.npa_sub_class,
-        {"Y": "Yes", "N": "No"}.get(x.nach_flag), x.emi_amount,
+        {"Y": "Yes", "N": "No"}.get(x.nach_flag), x.nach_end_date, x.emi_amount,
         x.principal_outstanding, od.get("OVERDUE_PRINCIPAL"), od.get("OVERDUE_INTEREST"), x.current_dpd,
         x.principal_outstanding + od.get("OVERDUE_PRINCIPAL", 0),  # Total POS = Loan_Balance + O_S_Principal
         od.get("PENAL_INTEREST"), od.get("BOUNCE_CHARGES"), od.get("OTHER_CHARGES"), x.data_as_of_date,

@@ -84,6 +84,7 @@ LOAN_COLUMNS: list[Col] = [
     Col("Npa_Flag", "npa_flag", False, "N"),
     Col("Npa Sub Classification", "npa_sub_class", False, "STANDARD", ("npa_sub_class", "npa_subclass")),
     Col("NACH", "nach_flag", False, "Yes", ("nach_flag", "nach_yn", "nach_status", "ptc", "ptc_flag", "ptc_yn", "ptc_status")),
+    Col("NACH end date", "nach_end_date", False, "05-07-2028", ("nach_end_date",), "date"),
     Col("Original_Emi_Amount", "emi_amount", True, 22265,
         ("original_emi", "original_emi_amt", "emi_amount"), "money"),
     Col("Loan_Balance", "principal_outstanding", True, 391828.39,
@@ -102,7 +103,7 @@ LOAN_FIELDS = ("loan_account_number", "customer_name", "spoke_branch", "vehicle_
                "vehicle_condition", "manufacturer", "loan_status", "closure_date", "original_loan_amount",
                "disbursement_date", "first_emi_date", "maturity_date", "due_day", "emis_due", "emis_paid",
                "emis_balance", "last_payment_date", "interest_rate", "original_tenure", "npa_flag",
-               "npa_sub_class", "nach_flag", "emi_amount", "principal_outstanding", "current_dpd", "data_as_of_date")
+               "npa_sub_class", "nach_flag", "nach_end_date", "emi_amount", "principal_outstanding", "current_dpd", "data_as_of_date")
 
 # LoanIn field -> how it is named to the user in row errors
 FIELD_LABEL = {c.key: c.header for c in LOAN_COLUMNS} | {
@@ -827,8 +828,8 @@ def loan_template() -> bytes:
          "Original_Loan_Tenure - EMIs due. Next due date is derived from Due_Day "
          "(or the day of Emi_Start_Date) after Data_As_Of_Date."],
         ["Customer_Id is optional; when blank the Loan_No is used as the customer ID."],
-        ["Enter Yes or No in the optional NACH column "
-         "(Y / N are also accepted)."],
+        ["Enter Yes or No in the optional NACH column (Y / N are also accepted). "
+         "NACH end date is optional; enter DD-MM-YYYY or leave it blank."],
         ["EMIs are treated as MONTHLY at a FIXED rate; change these on the loan screen if needed."],
     ]:
         notes.append(line)

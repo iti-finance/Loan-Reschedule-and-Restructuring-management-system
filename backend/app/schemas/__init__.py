@@ -345,6 +345,7 @@ class LoanIn(BaseModel):
     npa_flag: Optional[str] = Field(default=None, max_length=10)
     npa_sub_class: Optional[str] = Field(default=None, max_length=30)
     nach_flag: Optional[str] = Field(default=None, max_length=10)
+    nach_end_date: Optional[date] = None
 
     @field_validator("vehicle_registration_number")
     @classmethod
@@ -430,6 +431,7 @@ class LoanOut(ORM):
     npa_flag: Optional[str] = None
     npa_sub_class: Optional[str] = None
     nach_flag: Optional[str] = None
+    nach_end_date: Optional[date] = None
     source: str
     overdue_components: list[OverdueOut]
     total_overdue: Money

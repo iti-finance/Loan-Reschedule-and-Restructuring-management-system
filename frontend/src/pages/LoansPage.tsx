@@ -105,6 +105,7 @@ const COLUMNS: {
       ? <Typography variant="body2" fontWeight={600}>Yes</Typography>
       : <Typography variant="body2" color="text.secondary">{l.nach_flag ? 'No' : ''}</Typography>),
   },
+  { header: 'NACH end date', value: (l) => l.nach_end_date ? fmtDate(l.nach_end_date) : '' },
   { header: 'Restructure Status', value: (l) => <RestructureChips l={l} /> },
   { header: 'Loan Product', value: (l) => <Clip text={titleCase(l.product.name)} max={180} /> },
 ];
